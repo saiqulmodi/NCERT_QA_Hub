@@ -1,0 +1,58 @@
+{
+  "game": "ecossynthetica",
+  "version": 1,
+  "status": "planned (Phase 1a): describes what EcosSynthetica will read from the hub; the game does not read this file yet",
+  "bank": "neet",
+  "manifest": "manifest.json",
+  "quarterFrom": "manifest.json activeQuarter",
+  "bankPath": "batches/{quarter}/{file}",
+  "chipMap": "mappings/neet-topic-chip.json",
+  "provenance": "provenance/neet-{quarter}.json",
+  "loader": "js/neet-loader.js",
+  "unlock": "js/unlock.js",
+  "settings": {
+    "demo": 10,
+    "step": 10,
+    "fullAt": 100,
+    "similarLimit": 2,
+    "permanentLock": false,
+    "storageKey": "ecos-neet-v1:<profile>",
+    "progress": "bitmap by question id (later phase)",
+    "order": "per tier, ascending question id: the order of the source files (each file is in id order), new ids only ever appended at the end",
+    "rotation": "hub release every 90 days (later phase)",
+    "maxShippedBytes": 5242880,
+    "shipOnlyActiveQuarter": true,
+    "minPerTier": 100,
+    "minPerChip": 30,
+    "bengali": "not required (flag only)",
+    "licence": "original or openly licensed only; source and licence on every question"
+  },
+  "tiers": [
+    {
+      "key": "neet11",
+      "name": "NEET 11",
+      "files": ["neet-physics-11.json", "neet-chemistry-11.json", "neet-biology-11.json"],
+      "chips": ["Physics", "Chemistry", "Organic Chemistry", "Botany", "Zoology", "Biology"]
+    },
+    {
+      "key": "neet12",
+      "name": "NEET 12",
+      "files": ["neet-physics-12.json", "neet-chemistry-12.json", "neet-biology-12.json"],
+      "chips": ["Physics", "Chemistry", "Organic Chemistry", "Botany", "Zoology", "Biology"]
+    },
+    {
+      "key": "neet",
+      "name": "Full NEET",
+      "files": ["neet-physics-11.json", "neet-chemistry-11.json", "neet-biology-11.json", "neet-physics-12.json", "neet-chemistry-12.json", "neet-biology-12.json"],
+      "chips": ["Physics", "Chemistry", "Organic Chemistry", "Botany", "Zoology", "Biology"]
+    },
+    {
+      "key": "mbbs",
+      "name": "MBBS",
+      "hidden": true,
+      "files": [],
+      "chips": [],
+      "note": "content lives in a private repo, never in this hub; every MBBS question needs reviewer and review_date"
+    }
+  ]
+}

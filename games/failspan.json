@@ -1,0 +1,25 @@
+{
+  "game": "failspan",
+  "version": 1,
+  "mirrorOnly": true,
+  "status": "mirror only: describes what FAILSPAN uses today (checked 2026-11-29 at FAILSPAN commit 46c8a77). Nothing changes for FAILSPAN and FAILSPAN does not read this file.",
+  "bank": "own folder data/q/<level>.json (row format [subject, question, options, answer, why, ...]); FAILSPAN does not load js/ncert-hub-client.js and fetches nothing from this hub",
+  "hubFilesForThisGame": "batches/{quarter}/8.json ... 16.json exist in the hub in row format; FAILSPAN game code does not fetch them",
+  "unlock": "FAILSPAN js/unlock.js (the hub keeps a byte-identical copy in js/unlock.js)",
+  "similar": "FAILSPAN tools/similar.py (the hub keeps a byte-identical copy in tools/similar.py)",
+  "settings": {
+    "demo": 10,
+    "step": 10,
+    "fullAt": 100,
+    "similarLimit": 2,
+    "permanentLock": true,
+    "storageKey": "failspan-v1",
+    "order": "row order of data/q/<level>.json, empty rows skipped",
+    "minPerTier": 100
+  },
+  "tiers": [
+    {"key": "8", "name": "Class 8"}, {"key": "9", "name": "Class 9"}, {"key": "10", "name": "Class 10"},
+    {"key": "11", "name": "Class 11"}, {"key": "12", "name": "Class 12"}, {"key": "15", "name": "BE"},
+    {"key": "13", "name": "NIT"}, {"key": "14", "name": "IIT"}, {"key": "16", "name": "Expert Engineer"}
+  ]
+}

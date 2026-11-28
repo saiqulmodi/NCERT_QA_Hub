@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "bank": "neet",
+  "quarter": "q1",
+  "files": ["neet-physics-11.json", "neet-chemistry-11.json", "neet-biology-11.json", "neet-physics-12.json", "neet-chemistry-12.json", "neet-biology-12.json"],
+  "source": "NEET_Data_Hub",
+  "licence": "original content",
+  "generated_by": "NEET_Data_Hub (hub/gen_*.py): original questions written for this project, not copied from any book or paper",
+  "applies_to": "every question in the files above that has no source or licence field of its own",
+  "recorded": "2026-11-29"
+}

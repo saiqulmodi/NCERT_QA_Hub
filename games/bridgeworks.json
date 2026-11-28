@@ -1,0 +1,21 @@
+{
+  "game": "bridgeworks",
+  "version": 1,
+  "mirrorOnly": true,
+  "status": "mirror only: describes what BridgeWorks uses today (checked 2026-11-29 at BridgeWorks commit 106d96f). Nothing changes for BridgeWorks and BridgeWorks does not read this file.",
+  "bank": "own folder docs/data/q/<level>.json (row format [subject, question, options, answer, why, ...])",
+  "hubUse": "loads js/ncert-hub-client.js (the HUD bar). It reads this hub's manifest.json only when the Rotate button is pressed; no game code calls fetchBatch, so no batches/* file is fetched today",
+  "hubFilesForThisGame": "batches/{quarter}/8.json ... 16.json exist in the hub in row format",
+  "unlock": "BridgeWorks js/game.js, own older rule: previous class 50% covered -> half open, 100% -> fully open (not FAILSPAN's js/unlock.js)",
+  "settings": {
+    "similarLimit": 2,
+    "storageKey": "bridgeworks-campus-v1",
+    "hubStorageKeys": ["ncert_hub_cycle_v1", "ncert_hub_missed_v1"],
+    "order": "row order of docs/data/q/<level>.json"
+  },
+  "tiers": [
+    {"key": "8", "name": "Class 8"}, {"key": "9", "name": "Class 9"}, {"key": "10", "name": "Class 10"},
+    {"key": "11", "name": "Class 11"}, {"key": "12", "name": "Class 12"}, {"key": "15", "name": "BE"},
+    {"key": "13", "name": "NIT"}, {"key": "14", "name": "IIT"}, {"key": "16", "name": "Expert Engineer"}
+  ]
+}

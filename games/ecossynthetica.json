@@ -25,26 +25,27 @@
     "minPerTier": 100,
     "minPerChip": 30,
     "bengali": "not required (flag only)",
-    "licence": "original or openly licensed only; source and licence on every question"
+    "licence": "original or openly licensed only; source and licence on every question",
+    "biologyChip": "removed from every tier (owner, 29-Nov-2026): with the coaching split no topic maps to the general Biology chip. It can return to a tier once that tier has 30 or more general-topic questions (add the topic to mappings/neet-topic-chip.json as Biology, then list the chip here)."
   },
   "tiers": [
     {
       "key": "neet11",
       "name": "NEET 11",
       "files": ["neet-physics-11.json", "neet-chemistry-11.json", "neet-biology-11.json"],
-      "chips": ["Physics", "Chemistry", "Organic Chemistry", "Botany", "Zoology", "Biology"]
+      "chips": ["Physics", "Chemistry", "Organic Chemistry", "Botany", "Zoology"]
     },
     {
       "key": "neet12",
       "name": "NEET 12",
       "files": ["neet-physics-12.json", "neet-chemistry-12.json", "neet-biology-12.json"],
-      "chips": ["Physics", "Chemistry", "Organic Chemistry", "Botany", "Zoology", "Biology"]
+      "chips": ["Physics", "Chemistry", "Organic Chemistry", "Botany", "Zoology"]
     },
     {
       "key": "neet",
       "name": "Full NEET",
       "files": ["neet-physics-11.json", "neet-chemistry-11.json", "neet-biology-11.json", "neet-physics-12.json", "neet-chemistry-12.json", "neet-biology-12.json"],
-      "chips": ["Physics", "Chemistry", "Organic Chemistry", "Botany", "Zoology", "Biology"]
+      "chips": ["Physics", "Chemistry", "Organic Chemistry", "Botany", "Zoology"]
     },
     {
       "key": "mbbs",

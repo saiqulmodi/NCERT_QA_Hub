@@ -16,10 +16,21 @@ const all = L.buildAll(cfg, files, map);
 const first = all.pools.neet11[0], raw = Object.values(files).flat().find(r => r.id === first.i);
 check(Object.keys(first).join() === "i,s,q,o,a,e", "a question is {i, s, q, o, a, e}");
 check(first.q === raw.q && first.o === raw.opts && first.a === raw.ans && first.e === raw.why, `id ${first.i}: q/o/a/e are the record's q/opts/ans/why`);
-check(Object.values(all.pools).every(p => p.every(x => x.s && map.chips.includes(x.s))), "every q1 question gets one of the 6 chips");
+check(Object.values(all.pools).every(p => p.every(x => x.s && map.chips.includes(x.s))), "every q1 question gets a chip from the map");
+check(all.tiers.every(t => all.pools[t.key].every(x => t.chips.includes(x.s))), "every question's chip is one its tier lists (5 chips, no Biology)");
+check(all.tiers.every(t => t.chips.join() === "Physics,Chemistry,Organic Chemistry,Botany,Zoology"), "tiers list Physics, Chemistry, Organic Chemistry, Botany, Zoology");
+const nb = all.pools.neet11.filter(x => x.s === "Botany").length, nz = all.pools.neet11.filter(x => x.s === "Zoology").length;
+const mb = all.pools.neet12.filter(x => x.s === "Botany").length, mz = all.pools.neet12.filter(x => x.s === "Zoology").length;
+check(nb === 142 && nz === 773 && mb === 696 && mz === 222, `coaching split: NEET 11 Botany ${nb}, Zoology ${nz}; NEET 12 Botany ${mb}, Zoology ${mz}`);
+check(Object.values(all.pools).every(p => !p.some(x => x.s === "Biology")), "no question has the Biology chip");
+// a config that still lists an empty chip loads normally (the gate, not the loader, fails it)
+const withBio = JSON.parse(JSON.stringify(cfg)); withBio.tiers.forEach(t => t.chips.push("Biology"));
+let wb = null;
+check(!throws(() => { wb = L.buildAll(withBio, files, map); }) && wb.pools.neet11.length === all.pools.neet11.length && !L.chipCounts(wb.pools.neet11).Biology,
+  "a config listing the empty Biology chip still loads; chipCounts has no Biology");
 const bio = Object.values(files).flat().find(r => r.subject === "Biology" && r.topic === "Biomolecules");
 const chem = Object.values(files).flat().find(r => r.subject === "Chemistry" && r.topic === "Biomolecules");
-check(L.chipOf(bio, map) === "Biology" && L.chipOf(chem, map) === "Organic Chemistry", "Biomolecules: Biology in Biology, Organic Chemistry in Chemistry (keyed by subject)");
+check(L.chipOf(bio, map) === "Zoology" && L.chipOf(chem, map) === "Organic Chemistry", "Biomolecules: Zoology in Biology, Organic Chemistry in Chemistry (keyed by subject)");
 check(L.chipOf({ subject: "Biology", topic: "Unknown" }, map) === null, "an unmapped topic gives no chip (the gate reports it)");
 
 // tiers

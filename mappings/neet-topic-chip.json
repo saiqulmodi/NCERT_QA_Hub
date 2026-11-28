@@ -1,7 +1,14 @@
 {
-  "version": 1,
-  "note": "Chip of each NEET question, looked up by its existing subject and topic fields; no question is edited. Keyed by subject first because the same topic name occurs in two subjects (Biomolecules: Biology and Chemistry; Thermodynamics: Physics and Chemistry). Rule used: a plant-only topic is Botany, an animal/human-only topic is Zoology, a topic about all living things is Biology (general); the organic units of Chemistry are Organic Chemistry. 'unsure' lists the topics where NEET coaching convention puts the topic elsewhere: 'alt' is that chip.",
-  "chips": ["Physics", "Chemistry", "Organic Chemistry", "Botany", "Zoology", "Biology"],
+  "version": 2,
+  "note": "Chip of each NEET question, looked up by its existing subject and topic fields; no question is edited. Keyed by subject first because the same topic name occurs in two subjects (Biomolecules: Biology and Chemistry; Thermodynamics: Physics and Chemistry). Version 2 (owner, 29-Nov-2026): Biology-subject topics follow the NEET coaching split into Botany and Zoology ('moved' lists the 9 topics moved from the general Biology chip, with the reason, for a NEET teacher to review); the organic units of Chemistry are Organic Chemistry. No topic maps to Biology now; the chip stays listed here so it can return. 'unsure' lists the topics still open to review: 'alt' is the other likely chip.",
+  "chips": [
+    "Physics",
+    "Chemistry",
+    "Organic Chemistry",
+    "Botany",
+    "Zoology",
+    "Biology"
+  ],
   "map": {
     "Physics": {
       "Units and Measurement": "Physics",
@@ -62,28 +69,96 @@
       "Locomotion and Movement": "Zoology",
       "Neural Control and Coordination": "Zoology",
       "Chemical Coordination and Integration": "Zoology",
-      "Biological Classification": "Biology",
-      "Biomolecules": "Biology",
-      "Principles of Inheritance and Variation": "Biology",
-      "Molecular Basis of Inheritance": "Biology",
-      "Biotechnology: Principles and Processes": "Biology",
-      "Biotechnology and its Applications": "Biology",
-      "Organisms and Populations": "Biology",
-      "Ecosystem": "Biology",
-      "Biodiversity and Conservation": "Biology"
+      "Biological Classification": "Botany",
+      "Biomolecules": "Zoology",
+      "Principles of Inheritance and Variation": "Botany",
+      "Molecular Basis of Inheritance": "Botany",
+      "Biotechnology: Principles and Processes": "Zoology",
+      "Biotechnology and its Applications": "Zoology",
+      "Organisms and Populations": "Botany",
+      "Ecosystem": "Botany",
+      "Biodiversity and Conservation": "Botany"
     }
   },
+  "moved": [
+    {
+      "subject": "Biology",
+      "topic": "Biological Classification",
+      "from": "Biology",
+      "to": "Botany",
+      "why": "five-kingdom system, Monera, Protista, Fungi, lichens and viruses; coaching teaches it with Plant Kingdom in Botany"
+    },
+    {
+      "subject": "Biology",
+      "topic": "Principles of Inheritance and Variation",
+      "from": "Biology",
+      "to": "Botany",
+      "why": "Mendel's pea crosses, monohybrid and dihybrid ratios; coaching teaches genetics in Botany"
+    },
+    {
+      "subject": "Biology",
+      "topic": "Molecular Basis of Inheritance",
+      "from": "Biology",
+      "to": "Botany",
+      "why": "DNA, replication, transcription, lac operon; coaching teaches it with genetics in Botany"
+    },
+    {
+      "subject": "Biology",
+      "topic": "Organisms and Populations",
+      "from": "Biology",
+      "to": "Botany",
+      "why": "population attributes, growth models and interactions; coaching teaches ecology in Botany"
+    },
+    {
+      "subject": "Biology",
+      "topic": "Ecosystem",
+      "from": "Biology",
+      "to": "Botany",
+      "why": "productivity, decomposition, energy flow and pyramids; coaching teaches ecology in Botany"
+    },
+    {
+      "subject": "Biology",
+      "topic": "Biodiversity and Conservation",
+      "from": "Biology",
+      "to": "Botany",
+      "why": "species richness, loss and in/ex situ conservation; coaching teaches ecology in Botany"
+    },
+    {
+      "subject": "Biology",
+      "topic": "Biomolecules",
+      "from": "Biology",
+      "to": "Zoology",
+      "why": "proteins, enzymes, carbohydrates, lipids; coaching teaches Class 11 Biomolecules in Zoology"
+    },
+    {
+      "subject": "Biology",
+      "topic": "Biotechnology: Principles and Processes",
+      "from": "Biology",
+      "to": "Zoology",
+      "why": "rDNA tools, restriction enzymes, vectors, PCR; coaching teaches biotechnology in Zoology"
+    },
+    {
+      "subject": "Biology",
+      "topic": "Biotechnology and its Applications",
+      "from": "Biology",
+      "to": "Zoology",
+      "why": "Bt crops, RNAi, gene therapy, insulin, transgenic animals; coaching teaches biotechnology in Zoology"
+    }
+  ],
   "unsure": [
-    {"subject": "Biology", "topic": "Biological Classification", "chip": "Biology", "alt": "Botany", "why": "covers all five kingdoms and viruses; coaching teaches it in Botany"},
-    {"subject": "Biology", "topic": "Biomolecules", "chip": "Biology", "alt": "Zoology", "why": "general cell chemistry; coaching teaches it in Zoology"},
-    {"subject": "Biology", "topic": "Principles of Inheritance and Variation", "chip": "Biology", "alt": "Botany", "why": "genetics is general; coaching teaches it in Botany"},
-    {"subject": "Biology", "topic": "Molecular Basis of Inheritance", "chip": "Biology", "alt": "Botany", "why": "genetics is general; coaching teaches it in Botany"},
-    {"subject": "Biology", "topic": "Biotechnology: Principles and Processes", "chip": "Biology", "alt": "Zoology", "why": "general; coaching teaches it in Zoology"},
-    {"subject": "Biology", "topic": "Biotechnology and its Applications", "chip": "Biology", "alt": "Zoology", "why": "plant and medical uses; coaching teaches it in Zoology"},
-    {"subject": "Biology", "topic": "Organisms and Populations", "chip": "Biology", "alt": "Botany", "why": "ecology is general; coaching teaches it in Botany"},
-    {"subject": "Biology", "topic": "Ecosystem", "chip": "Biology", "alt": "Botany", "why": "ecology is general; coaching teaches it in Botany"},
-    {"subject": "Biology", "topic": "Biodiversity and Conservation", "chip": "Biology", "alt": "Botany", "why": "ecology is general; coaching teaches it in Botany"},
-    {"subject": "Chemistry", "topic": "Biomolecules", "chip": "Organic Chemistry", "alt": "Chemistry", "why": "NCERT puts it in the organic part of Class 12; some lists treat it as general"},
-    {"subject": "Chemistry", "topic": "Principles Related to Practical Chemistry", "chip": "Chemistry", "alt": "Organic Chemistry", "why": "mixed: titrations and salt analysis, but also organic functional-group tests"}
+    {
+      "subject": "Chemistry",
+      "topic": "Biomolecules",
+      "chip": "Organic Chemistry",
+      "alt": "Chemistry",
+      "why": "NCERT puts it in the organic part of Class 12; some lists treat it as general"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Principles Related to Practical Chemistry",
+      "chip": "Chemistry",
+      "alt": "Organic Chemistry",
+      "why": "mixed: titrations and salt analysis, but also organic functional-group tests"
+    }
   ]
 }

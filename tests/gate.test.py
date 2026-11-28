@@ -130,6 +130,9 @@ try:
     # sizes
     case("tier below the minimum", lambda f: None, True, "T12: 3 live questions (min 4)", "--min-per-tier", "4")
     case("chip below the minimum", lambda f: None, True, "T11 / Botany: 1 live questions (min 2)", "--min-per-chip", "2")
+    out = case("a tier lists a chip with no questions", lambda f: f["games/g.json"]["tiers"][1]["chips"].append("Zoology"), True,
+               "T12 / Zoology: 0 live questions (min 1)")
+    check("Traceback" not in out and "RULE(S) BROKEN" in out, "an empty listed chip is reported as a size failure, no crash")
     case("shipped size over the limit", lambda f: f["games/g.json"]["settings"].update(maxShippedBytes=100), True, "bytes shipped")
     # flags never fail
     out = case("Biology wording 80% shared is a flag", lambda f: f["batches/q1/b.json"].extend([
@@ -164,6 +167,20 @@ try:
           "real q1: 6,396 live, 2,154 a cleanup would remove (the rules are broken today, so exit 1)")
     check("370 groups over the limit, 13 groups with identical numbers" in out, "real q1: 370 groups over the limit, 13 with identical numbers")
     check("PASS  ids" in out and "PASS  4 options" in out and "PASS  required fields" in out, "real q1: ids, options and required fields pass")
+    check("PASS  sizes" in out and "NEET 11: 3,175  (Physics 1,533, Chemistry 692, Organic Chemistry 35, Botany 142, Zoology 773)" in out
+          and "NEET 12: 3,221  (Physics 1,427, Chemistry 636, Organic Chemistry 240, Botany 696, Zoology 222)" in out and "Biology" not in out.split("PASS  ids")[0],
+          "real q1: coaching split counts, no Biology chip, every chip >= 30 in every tier (sizes pass)")
+    import json as _j
+    cfg = _j.load(open(os.path.join(HERE, "games", "ecossynthetica.json"), encoding="utf-8"))
+    cfg["tiers"][0]["chips"].append("Biology")
+    root = os.path.join(TMP, "realbio")
+    shutil.copytree(HERE, root, ignore=shutil.ignore_patterns(".git", "tests", "batches"))
+    os.makedirs(os.path.join(root, "batches"))
+    shutil.copytree(os.path.join(HERE, "batches", "q1"), os.path.join(root, "batches", "q1"))
+    with open(os.path.join(root, "games", "ecossynthetica.json"), "w", encoding="utf-8") as h:
+        _j.dump(cfg, h)
+    code, out2 = run("--root", root)
+    check(code == 1 and "NEET 11 / Biology: 0 live questions (min 30)" in out2, "real q1 with Biology listed again: fails 'NEET 11 / Biology: 0 live questions (min 30)'")
     check(before == after and not os.path.exists(os.path.join(HERE, "tools", "__pycache__")), "the checker wrote nothing to the hub")
 finally:
     shutil.rmtree(TMP, ignore_errors=True)

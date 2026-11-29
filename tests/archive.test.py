@@ -1,0 +1,146 @@
+"""Checks the Phase 1b duplicate archive and the exclusion list: python tests/archive.test.py
+
+- the archive holds each archived question exactly as it is in the bank (plus group, kept, removed_on, eligible_after);
+- the exclusion list is exactly the archived ids; the checker's live pool is the bank minus exactly those ids;
+- every archived question has its kept twins live, with the same stem (capitals kept) and the same options;
+- the duplicate groups left are exactly the review list's groups;
+- an archived id cannot be reused, and a repeat of an archived question is caught (fixtures and the real hub);
+- tools/archive_duplicates.py never overwrites. Temporary files go to a temp folder; the hub is never written to.
+"""
+import contextlib, copy, io, json, os, shutil, subprocess, sys, tempfile
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(HERE, "tools"))
+import check_bank as C  # noqa: E402
+import archive_duplicates as A  # noqa: E402
+
+fails = 0
+def check(cond, msg):
+    global fails
+    if not cond: fails += 1
+    print(("ok  " if cond else "FAIL"), msg)
+
+def run(mod, *argv):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = mod.main(list(argv))
+    return code, out.getvalue()
+
+J = lambda *p: json.load(open(os.path.join(HERE, *p), encoding="utf-8"))
+arch = J("archive", "neet", "removed-2026-11-29.json")
+excl = J("mappings", "neet-excluded-q1.json")
+review = J("review", "neet-same-stem-q1.json")
+bank = {r["id"]: r for f in J("games", "ecossynthetica.json")["tiers"][2]["files"] for r in J("batches", "q1", f)}
+EXTRA = {"group", "kept", "removed_on", "eligible_after"}
+
+# the archive file
+qs = arch["questions"]
+check(arch["removed_on"] == "2026-11-29" and arch["eligible_after"] == "2027-05-29", "archive: removed_on 2026-11-29, eligible_after 2027-05-29")
+check(all(x["removed_on"] == "2026-11-29" and x["eligible_after"] == "2027-05-29" for x in qs), "every archived question carries both dates")
+check(all({k: v for k, v in x.items() if k not in EXTRA} == bank[x["id"]] for x in qs), f"all {len(qs):,} archived questions are exactly as in the bank (id, cls, subject, topic, q, opts, ans, why)")
+check(len({x["id"] for x in qs}) == len(qs), "no question archived twice")
+check(sorted(x["id"] for x in qs) == excl["ids"] and len(excl["ids"]) == 2116, f"exclusion list = the {len(excl['ids']):,} archived ids, sorted")
+
+# kept twins
+ex = set(excl["ids"])
+ok_twins = all(len(x["kept"]) in (1, 2) and all(k in bank and k not in ex for k in x["kept"]) for x in qs)
+check(ok_twins, "every archived question names 1-2 kept ids, all live")
+same = all(A.stem_case(bank[k]["q"]) == A.stem_case(x["q"]) and A.opts_shape(bank[k]["opts"]) == A.opts_shape(x["opts"]) for x in qs for k in x["kept"])
+check(same, "every kept twin has the same stem (capitals kept) and the same options once numbers are replaced (bucket A)")
+kept_nums = all(len({C.similar_key(bank[k]["q"])[1] for k in x["kept"]}) == len(x["kept"]) for x in qs)
+check(kept_nums, "the 2 kept in a cluster never have identical numbers")
+per_group = defaultdict(set)
+for x in qs:
+    per_group[(x["group"], tuple(x["kept"]))].add(x["id"])
+check(all(min(k) < min(ids) for (g, k), ids in per_group.items()), "the lowest id of every cluster is kept (stable order)")
+
+# the checker's live pool
+cfg, quarter, live, order, sizes = C.load_records(HERE, C.GAME_FILE)
+check({q["id"] for q in live} == set(bank) - ex and len(live) == len(bank) - len(ex), f"checker live pool = bank {len(bank):,} - archived {len(ex):,} = {len(live):,}")
+_, _, full, _, _ = C.load_records(HERE, C.GAME_FILE, exclude=False)
+check(len(full) == 6396, "without the exclusion list the checker still sees all 6,396 (bank files unchanged)")
+code, out = run(C)
+check("4,280 live questions" in out and "PASS  ids" in out and "PASS  sizes" in out, "real q1 after archiving: 4,280 live, ids and sizes pass")
+check("repeats archived" not in out, "no kept twin is flagged as repeating its own archived copy")
+
+# remaining groups = review list
+sim, over, rep, remove = C.check_similar_records(live, C.load_side(HERE, C.ARCHIVE_DIRS), [], 2)
+groups = defaultdict(list)
+for q in live:
+    groups[q["shape"]].append(q["id"])
+left = {tuple(sorted(g)) for g in groups.values() if len(g) > 2 or len({next(q["nums"] for q in live if q["id"] == i) for i in g}) < len(g)}
+check(left == {tuple(sorted(g["ids"])) for g in review["groups"]}, f"the {len(left)} duplicate groups left are exactly the {len(review['groups'])} review-list groups")
+check(len(remove) == 38 and all(g["note"] for g in review["groups"]), "38 the rule would still remove, all in reviewed groups with a note")
+
+# fixtures: reuse and repeats
+TMP = tempfile.mkdtemp(prefix="hubarch-")
+def rec(i, text, **kw):
+    r = dict(id=i, cls=11, subject="Physics", topic="Waves", q=text, opts=["1 m", "2 m", "3 m", "4 m"], ans=1, why="")
+    r.update(kw)
+    return r
+T = lambda n: f"A wave has speed {n} m/s and frequency 2 Hz. Its wavelength is"
+U = ["Which planet is the largest", "Which metal is liquid at room temperature", "Which gas is the most abundant in air",
+     "Which organ pumps blood", "Which colour has the longest wavelength"]
+def base():
+    return {
+        "manifest.json": {"activeQuarter": "q1"},
+        "games/g.json": {"game": "fx", "manifest": "manifest.json", "bankPath": "batches/{quarter}/{file}", "chipMap": "m.json",
+                         "provenance": "p.json", "settings": {},
+                         "tiers": [{"key": "t", "name": "T", "files": ["a.json"], "chips": ["Physics"]}]},
+        "m.json": {"chips": ["Physics"], "map": {"Physics": {"Waves": "Physics"}}},
+        "p.json": {"files": ["a.json"], "source": "s", "licence": "l"},
+        "batches/q1/a.json": [rec(1, T(4)), rec(2, T(8)), rec(3, T(6))] + [rec(4 + k, u) for k, u in enumerate(U)],
+        "archive/neet/r.json": {"questions": [rec(3, T(6), kept=[1, 2])]},
+        "mappings/neet-excluded-q1.json": {"ids": [3]},
+    }
+def gate(f, *extra):
+    root = os.path.join(TMP, "h")
+    shutil.rmtree(root, ignore_errors=True)
+    for rel, d in f.items():
+        p = os.path.join(root, rel); os.makedirs(os.path.dirname(p), exist_ok=True)
+        json.dump(d, open(p, "w", encoding="utf-8"))
+    return run(C, "--root", root, "--game", "games/g.json", "--min-per-tier", "1", "--min-per-chip", "1", "--show", "50", *extra)
+try:
+    code, out = gate(base())
+    check(code == 0 and "7 live questions" in out and "1 archived ids excluded" in out, "fixture: the excluded id is left out of the live count (8 in the file, 7 live) and all rules pass")
+    f = base(); f["mappings/neet-excluded-q1.json"] = {"ids": []}
+    code, out = gate(f)
+    check(code == 1 and "id 3 reused: live in a.json and in archive" in out, "an archived id that is live again (not excluded) fails as reused")
+    f = base(); f["mappings/neet-excluded-q1.json"] = {"ids": [3, 5]}
+    code, out = gate(f)
+    check(code == 1 and "excluded id 5 is not in the archive" in out, "an excluded id that was never archived fails (no silent hiding)")
+    f = base(); f["mappings/neet-excluded-q1.json"] = {"ids": [3, 99]}; f["archive/neet/r.json"]["questions"].append(rec(99, "Gone"))
+    code, out = gate(f)
+    check(code == 1 and "excluded id 99 is in no bank file" in out, "an excluded id missing from the bank fails")
+    f = base(); f["batches/q1/a.json"][0]["q"] = T(9); f["batches/q1/a.json"].append(rec(20, T(6)))
+    code, out = gate(f)
+    check(code == 1 and "t id 20 repeats archived id 3" in out, "a live question (not a kept twin) repeating an archived one is flagged")
+    inc = os.path.join(TMP, "inc.json")
+    json.dump([rec(3, "A brand new question about tides")], open(inc, "w"))
+    code, out = gate(base(), "--incoming", inc)
+    check(code == 1 and "incoming id 3" in out, "incoming: an archived id cannot be reused")
+    json.dump([rec(30, T(6))], open(inc, "w"))
+    code, out = gate(base(), "--incoming", inc)
+    check(code == 1 and "incoming id 30 repeats archived id 3" in out, "incoming: a repeat of an archived question is flagged")
+    # the real hub
+    a0 = qs[0]
+    json.dump([dict(bank[a0["id"]])], open(inc, "w", encoding="utf-8"))
+    code, out = run(C, "--incoming", inc)
+    check(code == 1 and f"incoming id {a0['id']!r}: new ids must be integers above" in out, f"real hub: re-adding archived id {a0['id']} fails")
+    json.dump([dict(bank[a0["id"]], id=99999)], open(inc, "w", encoding="utf-8"))
+    code, out = run(C, "--incoming", inc)
+    check(code == 1 and f"incoming id 99999 repeats archived id {a0['id']}" in out, "real hub: the archived question under a new id is caught as a repeat")
+    # the archive tool never overwrites
+    root = os.path.join(TMP, "copy")
+    shutil.copytree(HERE, root, ignore=shutil.ignore_patterns(".git", "q2"))
+    code, out = run(A, "--root", root)
+    check(code == 0 and "Dry run only: nothing written" in out and "2,116 -> archived" in out, "archive tool dry run: 2,116 in bucket A, writes nothing")
+    code, out = run(A, "--root", root, "--write")
+    check(code == 1 and "refusing" in out, "archive tool --write refuses when the files exist")
+finally:
+    shutil.rmtree(TMP, ignore_errors=True)
+check(not os.path.exists(os.path.join(HERE, "tools", "__pycache__")), "nothing written to the hub")
+print(f"{fails} FAILED" if fails else "all archive checks pass")
+sys.exit(1 if fails else 0)

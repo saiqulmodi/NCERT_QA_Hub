@@ -9,6 +9,8 @@
  *   land at the end. The 10-question demo and every opened batch therefore never change content.
  * - levels() gives js/unlock.js its class list ({l, name, n}); state() is unlock.js's state() plus the NEET setting
  *   permanentLock: false, under which a tier below the starting tier is open instead of locked for good.
+ * - Exclusion list (Phase 1b): ids in mappings/neet-excluded-<quarter>.json were archived as duplicates. They are left
+ *   out of every pool (the bank files are not edited), so the rest keep their order; the ids are never reused.
  */
 (function (root) {
   "use strict";
@@ -23,10 +25,13 @@
   // one record in the game's shape
   const toQ = (rec, chipMap) => ({ i: rec.id, s: chipOf(rec, chipMap), q: rec.q, o: rec.opts, a: rec.ans, e: rec.why });
 
-  // the tier's questions in their fixed order. filesData: {fileName: [records]}. Empty entries are skipped; an id that
-  // occurs twice is an error (ids are unique for good), as is a missing file.
-  function build(tier, filesData, chipMap) {
-    const seen = new Set(), out = [];
+  // the exclusion list as a Set: accepts {ids: [...]}, an array, a Set, or nothing
+  const excludedSet = x => x instanceof Set ? x : new Set(Array.isArray(x) ? x : (x && x.ids) || []);
+
+  // the tier's questions in their fixed order. filesData: {fileName: [records]}. Empty entries and excluded (archived)
+  // ids are skipped; an id that occurs twice is an error (ids are unique for good), as is a missing file.
+  function build(tier, filesData, chipMap, excluded) {
+    const seen = new Set(), out = [], skip = excludedSet(excluded);
     (tier.files || []).forEach(f => {
       const recs = filesData[f];
       if (!Array.isArray(recs)) throw new Error(`neet-loader: bank file ${f} missing for tier ${tier.key}`);
@@ -35,17 +40,18 @@
         if (!Number.isInteger(r.id)) throw new Error(`neet-loader: ${f}: a question has no integer id`);
         if (seen.has(r.id)) throw new Error(`neet-loader: id ${r.id} occurs twice in tier ${tier.key}`);
         seen.add(r.id);
-        out.push(toQ(r, chipMap));
+        if (!skip.has(r.id)) out.push(toQ(r, chipMap));
       });
     });
     return out.sort((x, y) => x.i - y.i);
   }
 
   // the visible tiers and their pools, in config order
-  function buildAll(cfg, filesData, chipMap) {
+  function buildAll(cfg, filesData, chipMap, excluded) {
     const tiers = cfg.tiers.filter(t => !t.hidden);
     const pools = {};
-    tiers.forEach(t => { pools[t.key] = build(t, filesData, chipMap); });
+    const skip = excludedSet(excluded);
+    tiers.forEach(t => { pools[t.key] = build(t, filesData, chipMap, skip); });
     return { tiers, pools, levels: tiers.map(t => ({ l: t.key, name: t.name, n: pools[t.key].length })) };
   }
 
@@ -68,6 +74,12 @@
   }
 
   // fetches the active quarter's files from the hub and builds everything. fetchJson(url) -> Promise<json>.
+  // fetches the exclusion list of a quarter; none published yet = nothing excluded
+  async function loadExcluded(base, cfg, quarter, fetchJson) {
+    try { return excludedSet(await fetchJson(`${base}/${(cfg.excluded || "mappings/neet-excluded-{quarter}.json").replace("{quarter}", quarter)}`)); }
+    catch (e) { return new Set(); }
+  }
+
   async function load(base, cfg, fetchJson) {
     const manifest = await fetchJson(`${base}/${cfg.manifest || "manifest.json"}`);
     const quarter = manifest.activeQuarter;
@@ -77,10 +89,11 @@
     await Promise.all(files.map(async f => {
       filesData[f] = await fetchJson(`${base}/${cfg.bankPath.replace("{quarter}", quarter).replace("{file}", f)}`);
     }));
-    return Object.assign({ quarter }, buildAll(cfg, filesData, chipMap));
+    const excluded = await loadExcluded(base, cfg, quarter, fetchJson);
+    return Object.assign({ quarter, excluded }, buildAll(cfg, filesData, chipMap, excluded));
   }
 
-  const api = { VERSION, chipOf, toQ, build, buildAll, state, open, chipCounts, load };
+  const api = { VERSION, chipOf, toQ, excludedSet, build, buildAll, state, open, chipCounts, loadExcluded, load };
   root.NeetLoader = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

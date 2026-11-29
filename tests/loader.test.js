@@ -73,7 +73,25 @@ check(Object.values(counts).reduce((x, y) => x + y, 0) === all.pools.neet11.leng
 (async () => {
   const seen = [];
   const got = await L.load("HUB", cfg, async url => { seen.push(url); return J(url.replace(/^HUB\//, "")); });
-  check(got.quarter === quarter && JSON.stringify(got.pools) === JSON.stringify(all.pools), `load(): quarter ${got.quarter}, same pools as buildAll`);
+  const EX = J(`mappings/neet-excluded-${quarter}.json`), live = L.buildAll(cfg, files, map, EX);
+  check(got.quarter === quarter && JSON.stringify(got.pools) === JSON.stringify(live.pools) && got.excluded.size === EX.ids.length,
+    `load(): quarter ${got.quarter}, reads the exclusion list (${EX.ids.length} ids), same pools as buildAll with it`);
+  // the exclusion list removes exactly the archived ids
+  const ex = new Set(EX.ids);
+  for (const key of Object.keys(all.pools)) {
+    const gone = all.pools[key].filter(x => !live.pools[key].some(y => y.i === x.i)).map(x => x.i);
+    check(gone.every(i => ex.has(i)) && gone.length === all.pools[key].filter(x => ex.has(x.i)).length && live.pools[key].every(x => !ex.has(x.i)),
+      `${key}: exclusion removes exactly its ${gone.length} archived ids, nothing else (${live.pools[key].length} live)`);
+    check(live.pools[key].map(x => x.i).join() === all.pools[key].filter(x => !ex.has(x.i)).map(x => x.i).join(), `${key}: live order = shipped order minus archived`);
+  }
+  const top2 = Math.max(...all.pools.neet.map(x => x.i)), more2 = JSON.parse(JSON.stringify(files));
+  more2["neet-physics-12.json"].push({ id: top2 + 1, cls: 12, subject: "Physics", topic: "Atoms", q: "new", opts: ["a", "b", "c", "d"], ans: 0, why: "" });
+  const b2 = L.buildAll(cfg, more2, map, EX);
+  check(b2.pools.neet12.slice(0, -1).map(x => x.i).join() === live.pools.neet12.map(x => x.i).join() && b2.pools.neet12.at(-1).i === top2 + 1,
+    "with the exclusion: a new id is appended at the end, the live order before it unchanged");
+  const none = await L.load("HUB", Object.assign({}, cfg, { excluded: "mappings/none-{quarter}.json" }), async url => {
+    if (url.includes("none-")) throw new Error("404"); return J(url.replace(/^HUB\//, "")); });
+  check(none.excluded.size === 0 && JSON.stringify(none.pools) === JSON.stringify(all.pools), "load(): no exclusion list published -> nothing excluded");
   check(seen.includes(`HUB/batches/${quarter}/neet-biology-12.json`) && seen.filter(u => u.includes("/batches/")).length === 6,
     "load(): fetches each of the 6 bank files once, from the active quarter only");
   console.log(fails ? `${fails} FAILED` : "all loader checks pass");

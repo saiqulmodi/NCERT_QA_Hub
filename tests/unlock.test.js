@@ -10,7 +10,9 @@ const check = (cond, msg) => { if (!cond) { fails++; console.log("FAIL", msg); }
 const cfg = J("games/ecossynthetica.json"), map = J("mappings/neet-topic-chip.json"), q = J("manifest.json").activeQuarter;
 const files = {};
 cfg.tiers.forEach(t => t.files.forEach(f => { files[f] = files[f] || J(`batches/${q}/${f}`); }));
-const { levels: LV, pools } = L.buildAll(cfg, files, map);
+const EX = J(`mappings/neet-excluded-${q}.json`);           // archived duplicates (Phase 1b): not live
+const { levels: LV, pools } = L.buildAll(cfg, files, map, EX);
+const fullPools = L.buildAll(cfg, files, map).pools;          // the bank as shipped, nothing excluded
 const S = cfg.settings;
 const idx = key => LV.findIndex(l => l.l === key);
 const st = (s, key) => U.state(LV, s, idx(key));
@@ -42,7 +44,23 @@ const short = [{ l: "a", n: 40 }, { l: "b", n: 500 }, { l: "c", n: 500 }];
 const sp = (doneN) => { const x = { start: 0, doneN, unlock: null }; U.migrate(short, x, false); return x; };
 check(U.state(short, sp({ a: 39 }), 1).count === 40 && !U.state(short, sp({ a: 39 }), 1).full, "previous tier has 40 live: 39 right -> 40 open");
 check(U.state(short, sp({ a: 40 }), 1).full, "previous tier has 40 live: 40 right = min(100, 40) -> fully open");
-check(U.fullAt(LV[idx("neet11")]) === 100, "NEET 11 has 3,175 live: full at min(100, 3175) = 100");
+check(U.fullAt(LV[idx("neet11")]) === 100, `NEET 11 has ${LV[idx("neet11")].n} live: full at min(100, ${LV[idx("neet11")].n}) = 100`);
+
+// after the exclusion: the demo and opened batches are the first live ids in the same stable order
+const ex = new Set(EX.ids);
+for (const key of ["neet11", "neet12", "neet"]) {
+  const want = fullPools[key].filter(x => !ex.has(x.i)).map(x => x.i);
+  check(pools[key].map(x => x.i).join() === want.join() && LV[idx(key)].n === want.length,
+    `${key}: live pool = the shipped order with the ${fullPools[key].length - want.length} archived ids taken out (${want.length} live)`);
+}
+s = player("neet11");
+const demo12 = U.pool(pools.neet12, st(s, "neet12")).map(x => x.i);
+check(demo12.join() === fullPools.neet12.map(x => x.i).filter(i => !ex.has(i)).slice(0, 10).join() && !demo12.some(i => ex.has(i)),
+  `NEET 12 demo after exclusion = its first 10 live ids (${demo12.join(",")}), none archived`);
+s = player("neet11", { neet11: 30 });
+const open40 = U.pool(pools.neet12, st(s, "neet12"));
+check(open40.length === 40 && open40.every((x, k) => k === 0 || open40[k - 1].i < x.i) && !open40.some(x => ex.has(x.i)),
+  "30 right in NEET 11 -> NEET 12 opens its first 40 live ids, in id order, none archived");
 
 // wrong answers open nothing; counts never go down
 s = player("neet11", { neet11: 15 });
@@ -66,7 +84,7 @@ s = player("neet11", { neet11: 20 });
 const opened = U.pool(pools.neet12, st(s, "neet12")).map(x => x.i).join();
 const more = Object.assign({}, files);
 more["neet-chemistry-12.json"] = files["neet-chemistry-12.json"].concat([{ id: 99001, cls: 12, subject: "Chemistry", topic: "Amines", q: "new", opts: ["a", "b", "c", "d"], ans: 0, why: "" }]);
-const after = L.buildAll(cfg, more, map);
+const after = L.buildAll(cfg, more, map, EX);
 check(U.pool(after.pools.neet12, U.state(after.levels, s, idx("neet12"))).map(x => x.i).join() === opened, "30 opened NEET 12 questions are the same ids after a new id is appended");
 
 // permanentLock false (NEET): a tier below the start is open, not locked for good; unlock.js alone locks it

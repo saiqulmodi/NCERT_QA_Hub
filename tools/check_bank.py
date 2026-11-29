@@ -251,6 +251,7 @@ TEXT_ONLY = re.compile(r"\b((?<!significant )figure|diagram|shown|structure of|l
 BENGALI_FIELDS = ("bn", "q_bn")       # a question has Bengali when one of these is present and not empty
 REQUIRED = ("topic", "chip", "tier", "source", "licence")
 MBBS_TIER, MBBS_REQUIRED = "mbbs", ("reviewer", "review_date")
+EXCLUDED = "mappings/neet-excluded-{quarter}.json"   # archived ids: skipped for live counts, still "used" (game config "excluded" overrides)
 
 
 def _json(path):
@@ -264,11 +265,24 @@ def _records(d):
     return [r for r in rows if isinstance(r, dict)]
 
 
-def load_records(root, game_file, quarter=None):
+def load_excluded(root, cfg, quarter):
+    """The archived ids of a quarter (the exclusion list), or an empty set when there is none."""
+    path = os.path.join(root, cfg.get("excluded", EXCLUDED).replace("{quarter}", quarter))
+    if not os.path.exists(path):
+        return set(), None
+    d = _json(path)
+    return set(d.get("ids", []) if isinstance(d, dict) else d), os.path.relpath(path, root)
+
+
+def load_records(root, game_file, quarter=None, exclude=True):
     """The live questions of the active quarter, as dicts with id, file, tier, subject, topic, chip, source, licence,
-    q, o, a, shape, nums, bn, and the game config. tier = the first tier in config order that lists the file."""
+    q, o, a, shape, nums, bn, and the game config. tier = the first tier in config order that lists the file.
+    Ids in the exclusion list are not live (left out of qs) but stay in `order`, so ids and order are still checked.
+    cfg["_excluded"] holds the exclusion list, cfg["_excluded_found"] the excluded ids met in the bank files."""
     cfg = _json(os.path.join(root, game_file))
     quarter = quarter or _json(os.path.join(root, cfg.get("manifest", "manifest.json")))["activeQuarter"]
+    excluded, cfg["_excluded_file"] = load_excluded(root, cfg, quarter) if exclude else (set(), None)
+    cfg["_excluded"], cfg["_excluded_found"] = excluded, set()
     chip_map = _json(os.path.join(root, cfg["chipMap"]))
     prov_path = os.path.join(root, cfg["provenance"].replace("{quarter}", quarter))
     prov = _json(prov_path) if os.path.exists(prov_path) else {}
@@ -285,6 +299,10 @@ def load_records(root, game_file, quarter=None):
         sizes[f] = os.path.getsize(path)
         ids = []
         for r in _records(_json(path)):
+            ids.append(r.get("id"))
+            if r.get("id") in excluded:
+                cfg["_excluded_found"].add(r.get("id"))
+                continue
             bank_prov = prov if f in prov_files else {}
             shape, nums = similar_key(str(r.get("q", "")))
             qs.append(dict(id=r.get("id"), file=f, tier=tier_of[f], subject=r.get("subject"), topic=r.get("topic"),
@@ -293,7 +311,6 @@ def load_records(root, game_file, quarter=None):
                            reviewer=r.get("reviewer"), review_date=r.get("review_date"),
                            q=r.get("q"), o=r.get("opts"), a=r.get("ans"), shape=shape, nums=nums,
                            bn=any(r.get(k) for k in BENGALI_FIELDS)))
-            ids.append(r.get("id"))
         order.append((f, ids))
     return cfg, quarter, qs, order, sizes
 
@@ -306,7 +323,8 @@ def load_side(root, dirs):
             for r in _records(_json(path)):
                 text = r.get("q") or r.get("question") or ""
                 shape, nums = similar_key(str(text))
-                out.append(dict(id=r.get("id"), q=text, shape=shape, nums=nums, file=os.path.relpath(path, root)))
+                out.append(dict(id=r.get("id"), q=text, shape=shape, nums=nums, file=os.path.relpath(path, root),
+                                kept=r.get("kept") or []))
     return out
 
 
@@ -334,9 +352,15 @@ def wid(q):
 
 
 # ---------------- record-format rules ----------------
-def check_ids(qs, order, archive, holding, others):
-    """Unique integer ids, each file in ascending id order, never reused (archive, holding, other quarters)."""
+def check_ids(qs, order, archive, holding, others, excluded=(), excluded_found=()):
+    """Unique integer ids, each file in ascending id order, never reused (archive, holding, other quarters); every
+    excluded id is in a bank file and in the archive (an exclusion never hides a question that was not archived)."""
     out, seen = [], {}
+    arch_ids = {x["id"] for x in archive}
+    for i in sorted(set(excluded) - set(excluded_found)):
+        out.append(f"excluded id {i} is in no bank file")
+    for i in sorted(set(excluded) - arch_ids):
+        out.append(f"excluded id {i} is not in the archive")
     for q in qs:
         i = q["id"]
         if not isinstance(i, int) or isinstance(i, bool):
@@ -429,7 +453,7 @@ def check_similar_records(qs, archive, holding, max_similar):
         repeats += rep
     for q in qs:
         for x in arch.get(q["shape"], []):
-            if x["nums"] == q["nums"]:
+            if x["nums"] == q["nums"] and q["id"] not in x.get("kept", []):   # kept = the twin it was archived for
                 problems.append(f"{wid(q)} repeats archived id {x['id']} ({x['file']}) with identical numbers")
     return problems, over, repeats, remove
 
@@ -504,7 +528,8 @@ def main_records(a):
     archive, holding = load_side(root, a.archive_dirs or ARCHIVE_DIRS), load_side(root, a.holding_dirs or HOLDING_DIRS)
     others = other_quarters(root, cfg, quarter)
     print(f"Bank: {cfg['game']} {cfg.get('bank', '')} quarter {quarter}: {len(qs):,} live questions in {len(order)} files; "
-          f"archive {len(archive)}, holding {len(holding)}, other quarters {len(others):,}")
+          f"archive {len(archive)}, holding {len(holding)}, other quarters {len(others):,}"
+          + (f"; {len(cfg['_excluded']):,} archived ids excluded ({cfg['_excluded_file']})" if cfg["_excluded_file"] else ""))
     counts, size_problems = check_tier_sizes(cfg, qs, a.min_per_tier, a.min_per_chip)
     for name, n, per in counts:
         print(f"  {name}: {n:,}  (" + ", ".join(f"{c} {k:,}" for c, k in per.items()) + ")")
@@ -514,7 +539,7 @@ def main_records(a):
     sim.sort(key=lambda p: not p.startswith("identical"))        # identical numbers first, then groups over the limit
     results = [
         ("ids: unique integers, files in ascending id order, never reused (archive, holding, other quarters)",
-         check_ids(qs, order, archive, holding, others), ""),
+         check_ids(qs, order, archive, holding, others, cfg["_excluded"], cfg["_excluded_found"]), ""),
         (f"{a.options} options and a valid answer index", check_options(qs, a.options), ""),
         (f"required fields {', '.join(REQUIRED)}; reviewer and review_date for MBBS", check_fields(qs, cfg), ""),
         (f"similar: at most {a.max_similar} per group (bank + holding), never identical numbers, no repeat of the archive", sim,

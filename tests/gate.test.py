@@ -1,8 +1,8 @@
 """Checks the hub's id-based gate in tools/check_bank.py: python tests/gate.test.py
 
 Small fixture hubs (in a temp folder, deleted at the end) fail each check and pass once fixed, including an id reused
-from the archive. Then the real q1 bank gives the numbers reported in Phase 1a (6,396 live, 2,154 a cleanup would
-remove) and the checker leaves the hub untouched. The hub itself is never written to.
+from the archive. Then the real q1 bank gives the numbers after the Phase 1b archive (4,280 live, 38 a cleanup would
+still remove, all in the review list) and the checker leaves the hub untouched. The hub itself is never written to.
 """
 import contextlib, copy, io, json, os, shutil, subprocess, sys, tempfile
 
@@ -163,12 +163,12 @@ try:
     before = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=HERE, capture_output=True, text=True).stdout
     code, out = run()
     after = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=HERE, capture_output=True, text=True).stdout
-    check(code == 1 and "6,396 live questions" in out and "2,154 questions a cleanup would remove" in out,
-          "real q1: 6,396 live, 2,154 a cleanup would remove (the rules are broken today, so exit 1)")
-    check("370 groups over the limit, 13 groups with identical numbers" in out, "real q1: 370 groups over the limit, 13 with identical numbers")
+    check(code == 1 and "4,280 live questions" in out and "2,116 archived ids excluded" in out and "38 questions a cleanup would remove" in out,
+          "real q1: 4,280 live (2,116 archived excluded), 38 a cleanup would still remove (the review list, so exit 1)")
+    check("13 groups over the limit, 13 groups with identical numbers" in out, "real q1: 13 groups over the limit, 13 with identical numbers")
     check("PASS  ids" in out and "PASS  4 options" in out and "PASS  required fields" in out, "real q1: ids, options and required fields pass")
-    check("PASS  sizes" in out and "NEET 11: 3,175  (Physics 1,533, Chemistry 692, Organic Chemistry 35, Botany 142, Zoology 773)" in out
-          and "NEET 12: 3,221  (Physics 1,427, Chemistry 636, Organic Chemistry 240, Botany 696, Zoology 222)" in out and "Biology" not in out.split("PASS  ids")[0],
+    check("PASS  sizes" in out and "NEET 11: 2,005  (Physics 640, Chemistry 448, Organic Chemistry 35, Botany 142, Zoology 740)" in out
+          and "NEET 12: 2,275  (Physics 687, Chemistry 496, Organic Chemistry 240, Botany 641, Zoology 211)" in out and "Biology" not in out.split("PASS  ids")[0],
           "real q1: coaching split counts, no Biology chip, every chip >= 30 in every tier (sizes pass)")
     import json as _j
     cfg = _j.load(open(os.path.join(HERE, "games", "ecossynthetica.json"), encoding="utf-8"))

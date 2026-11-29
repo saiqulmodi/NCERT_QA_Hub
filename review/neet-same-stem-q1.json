@@ -1,0 +1,239 @@
+{
+ "quarter": "q1",
+ "note": "same stem under similar_key() but distinct questions (capitals or options differ); not removed, to be reviewed by hand",
+ "groups": [
+  {
+   "group": "q1-g0038",
+   "ids": [
+    7348,
+    16514
+   ],
+   "note": "2 stems that differ only in capitals; 2 different option sets (statements are in the options): distinct questions, not removed",
+   "stem": "Kinetic Theory: which statement is correct?"
+  },
+  {
+   "group": "q1-g0039",
+   "ids": [
+    7365,
+    16508
+   ],
+   "note": "2 stems that differ only in capitals; 2 different option sets (statements are in the options): distinct questions, not removed",
+   "stem": "Kinetic Theory: which statement is NOT correct?"
+  },
+  {
+   "group": "q1-g0059",
+   "ids": [
+    7850,
+    7854,
+    7858,
+    7886
+   ],
+   "note": "2 different option sets: distinct questions, not removed",
+   "stem": "6 mol H2 reacts with 3 mol O2 (2H2 + O2 → 2H2O). The limiting reagent and moles of water formed are:"
+  },
+  {
+   "group": "q1-g0061",
+   "ids": [
+    8033,
+    8043,
+    8046,
+    8051,
+    8053,
+    8055,
+    8058,
+    8061,
+    8064,
+    8070
+   ],
+   "note": "10 different option sets: distinct questions, not removed",
+   "stem": "The IUPAC temporary name of the element with Z = 114 is:"
+  },
+  {
+   "group": "q1-g0102",
+   "ids": [
+    11290,
+    19575
+   ],
+   "note": "2 stems that differ only in capitals; 2 different option sets (statements are in the options): distinct questions, not removed",
+   "stem": "Magnetism and Matter: which statement is correct?"
+  },
+  {
+   "group": "q1-g0112",
+   "ids": [
+    11498,
+    19832
+   ],
+   "note": "2 stems that differ only in capitals; 2 different option sets (statements are in the options): distinct questions, not removed",
+   "stem": "Alternating Current: which statement is NOT correct?"
+  },
+  {
+   "group": "q1-g0142",
+   "ids": [
+    12540,
+    20891
+   ],
+   "note": "2 stems that differ only in capitals; 2 different option sets (statements are in the options): distinct questions, not removed",
+   "stem": "Chemical Kinetics: which statement is correct?"
+  },
+  {
+   "group": "q1-g0143",
+   "ids": [
+    12625,
+    12631,
+    12652
+   ],
+   "note": "3 different option sets: distinct questions, not removed",
+   "stem": "Which of these is one of the group 17 elements?"
+  },
+  {
+   "group": "q1-g0144",
+   "ids": [
+    12959,
+    21167
+   ],
+   "note": "2 stems that differ only in capitals; 2 different option sets (statements are in the options): distinct questions, not removed",
+   "stem": "Alcohols, Phenols and Ethers: which statement is correct?"
+  },
+  {
+   "group": "q1-g0145",
+   "ids": [
+    13274,
+    21387
+   ],
+   "note": "2 stems that differ only in capitals; 2 different option sets (statements are in the options): distinct questions, not removed",
+   "stem": "Practical Chemistry: which statement is NOT correct?"
+  },
+  {
+   "group": "q1-g0146",
+   "ids": [
+    13280,
+    21385
+   ],
+   "note": "2 stems that differ only in capitals; 2 different option sets (statements are in the options): distinct questions, not removed",
+   "stem": "Practical Chemistry: which statement is correct?"
+  },
+  {
+   "group": "q1-g0147",
+   "ids": [
+    13620,
+    13660,
+    13686,
+    13696,
+    13724,
+    13726
+   ],
+   "note": "4 stems that differ only in capitals (genetic notation such as TT / Tt / tt): distinct questions, not removed",
+   "stem": "In pea plants, inflated (I) is dominant over constricted (i). A cross II × ii gives 4 plants. How many are expected to b"
+  },
+  {
+   "group": "q1-g0148",
+   "ids": [
+    13624,
+    13650,
+    13698
+   ],
+   "note": "3 stems that differ only in capitals (genetic notation such as TT / Tt / tt): distinct questions, not removed",
+   "stem": "In pea plants, axial (A) is dominant over terminal (a). A cross AA × Aa gives 400 plants. How many are expected to be he"
+  },
+  {
+   "group": "q1-g0149",
+   "ids": [
+    13632,
+    13700,
+    13722
+   ],
+   "note": "3 stems that differ only in capitals (genetic notation such as TT / Tt / tt): distinct questions, not removed",
+   "stem": "In pea plants, round (R) is dominant over wrinkled (r). A cross Rr × rr gives 400 plants. How many are expected to be wr"
+  },
+  {
+   "group": "q1-g0150",
+   "ids": [
+    13634,
+    13706
+   ],
+   "note": "2 stems that differ only in capitals (genetic notation such as TT / Tt / tt); 2 different option sets (statements are in the options): distinct questions, not removed",
+   "stem": "In pea plants, tall (T) is dominant over dwarf (t). A cross Tt × tt is made. What fraction of offspring are tall (stem h"
+  },
+  {
+   "group": "q1-g0151",
+   "ids": [
+    13642,
+    13676,
+    13714
+   ],
+   "note": "3 stems that differ only in capitals (genetic notation such as TT / Tt / tt): distinct questions, not removed",
+   "stem": "In pea plants, inflated (I) is dominant over constricted (i). A cross Ii × ii gives 1000 plants. How many are expected t"
+  },
+  {
+   "group": "q1-g0152",
+   "ids": [
+    13656,
+    13704,
+    13708
+   ],
+   "note": "2 stems that differ only in capitals (genetic notation such as TT / Tt / tt): distinct questions, not removed",
+   "stem": "In pea plants, yellow (Y) is dominant over green (y). A cross Yy × Yy gives 1000 plants. How many are expected to be het"
+  },
+  {
+   "group": "q1-g0153",
+   "ids": [
+    13668,
+    13672,
+    13720
+   ],
+   "note": "3 stems that differ only in capitals (genetic notation such as TT / Tt / tt): distinct questions, not removed",
+   "stem": "In pea plants, tall (T) is dominant over dwarf (t). A cross TT × Tt gives 80 plants. How many are expected to be dwarf ("
+  },
+  {
+   "group": "q1-g0154",
+   "ids": [
+    13746,
+    28645
+   ],
+   "note": "2 stems that differ only in capitals: distinct questions, not removed",
+   "stem": "The dihybrid F2 phenotypic ratio is:"
+  },
+  {
+   "group": "q1-g0234",
+   "ids": [
+    18616,
+    18620,
+    18629
+   ],
+   "note": "3 different option sets: distinct questions, not removed",
+   "stem": "Which value is 1000 to 1100 mL?"
+  },
+  {
+   "group": "q1-g0267",
+   "ids": [
+    20462,
+    20477,
+    20484
+   ],
+   "note": "2 different option sets: distinct questions, not removed",
+   "stem": "A gate gives outputs 1, 0, 0, 0 for inputs (0,0), (0,1), (1,0), (1,1). It is a:"
+  },
+  {
+   "group": "q1-g0276",
+   "ids": [
+    21682,
+    21692,
+    21700
+   ],
+   "note": "3 stems that differ only in capitals (genetic notation such as TT / Tt / tt): distinct questions, not removed",
+   "stem": "The expected ratio of tall to dwarf in the cross TT × tt is:"
+  },
+  {
+   "group": "q1-g0329",
+   "ids": [
+    24905,
+    24909,
+    24911,
+    24919,
+    24925
+   ],
+   "note": "5 different option sets: distinct questions, not removed",
+   "stem": "The element with configuration [Ar] 3d5 4s1 is:"
+  }
+ ]
+}

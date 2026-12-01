@@ -14,6 +14,11 @@ Phase 1 of the index (01-Dec-2026, owner decisions 1 to 9 of the index design):
   does not exist);
 - idMaxEverUsed over both quarters, the archive and holding; nextId is never below FIRST_NEW_ID (decision 2);
 - the size of each quarter's NEET files against the hub limit (games/ecossynthetica.json settings.maxShippedBytes).
+Phase 2 (01-Dec-2026): published batches banks/neet/<chip>-<class>/b<first>-<last>.json are listed under
+banks.neet.newBatches (kind "batch", no quarter, with block, tiers, sha256 and the review file's reviewer, date and
+result) and count as live in every quarter and in every tier of their class; holding blocks under holding.blocks and
+the holding counts per tier and chip; void ids (banks/neet/void-ids.json) under voidIds. idMaxEverUsed covers them all
+and nextId comes after the last held or published block. While none of them exist the output is the same as phase 1.
 It writes only index/catalog.json and docs/INDEX.md, and with --check nothing at all.
 """
 import argparse, contextlib, datetime, hashlib, io, json, os, re, subprocess, sys
@@ -134,6 +139,48 @@ def gate(quarter, root=ROOT):
                          for r in rules if r["result"] == "FAIL"])
 
 
+# ---------------- new batches, holding blocks, void ids (index phase 2) ----------------
+def new_banks(read, cfg, chip_map):
+    """Published batches (banks/neet/<chip>-<class>/b<first>-<last>.json), holding blocks and void ids, from git's
+    stored bytes. Returns (batches, their records, holding blocks, their records, void entries)."""
+    batches, batch_recs = [], []
+    paths = [p for p in read.listed if p.startswith(C.BANKS_DIRS[0] + "/") and p.count("/") == 3 and C.parse_block(p)]
+    for path in sorted(paths, key=lambda p: (C.parse_block(p), p)):
+        b = read(path)
+        d = load(b)
+        name, folder = path.split("/")[-1][:-5], path.split("/")[-2]
+        pf = C.parse_folder(folder)
+        st, recs = neet_file_stats(b, set(), chip_map)
+        rv_path = f"{C.REVIEW_DIR}/{name}.json"
+        rv_b = read(rv_path)
+        rv = load(rv_b) if rv_b else {}
+        batch_recs.append((path, recs))
+        batches.append(dict(path=path, kind="batch", quarter=None, immutable=True, batch=name, folder=folder,
+                            cls=pf[1] if pf else None, tiers=C.class_tiers(cfg, pf[1]) if pf else [],
+                            block=list(C.parse_block(name)), review=rv_path if rv_b else None,
+                            reviewer=rv.get("reviewer"), reviewDate=rv.get("review_date"), reviewResult=rv.get("result"),
+                            publishedOn=d.get("published_on") if isinstance(d, dict) else None, **st))
+    blocks, hold_recs = [], []
+    for path in sorted(p for p in read.listed if any(p.startswith(x + "/") and p.endswith(".json") for x in C.HOLDING_DIRS)):
+        d = load(read(path))
+        d = d if isinstance(d, dict) else {"questions": d}
+        recs = records(d)
+        pf = C.parse_folder(d.get("folder"))
+        hold_recs.append((path, d.get("folder"), recs))
+        if C.parse_block(path):
+            ids = [r.get("id") for r in recs]
+            blocks.append(dict(path=path, batch=path.split("/")[-1][:-5], folder=d.get("folder"),
+                               tiers=C.class_tiers(cfg, pf[1]) if pf else [], block=list(C.parse_block(path)),
+                               count=len(recs), idMin=span(ids)[0], idMax=span(ids)[1], heldOn=d.get("held_on"),
+                               sample=len(d.get("sample", [])), flagged=len(d.get("flagged", []))))
+    vb = read(C.VOID_FILE)
+    void = []
+    if vb:
+        vd = load(vb)
+        void = [x if isinstance(x, dict) else {"id": x} for x in (vd.get("void", []) if isinstance(vd, dict) else vd)]
+    return batches, batch_recs, blocks, hold_recs, void
+
+
 # ---------------- the catalog ----------------
 def build_catalog(read, commit, as_of, gate_fn=gate):
     manifest = load(read("manifest.json"))
@@ -163,6 +210,16 @@ def build_catalog(read, commit, as_of, gate_fn=gate):
                          archived=tot["archived"], holding=0, bytes=tot["bytes"],
                          excludedFile=ex_path if ex_b else None, excludedIds=len(excluded))
 
+    # new batches (live in every quarter), holding blocks and void ids; nothing is added while there are none
+    new_b, new_recs, hold_blocks, hold_docs, void = new_banks(read, cfg, chip_map)
+    for _, recs in new_recs:
+        all_ids += [r.get("id") for r in recs]
+    for q in quarters:
+        for k in ("records", "live", "bytes"):
+            neet_q[q][k] += sum(b[k] for b in new_b)
+        if new_b:
+            neet_q[q]["newBatches"] = len(new_b)
+
     # archive and holding
     archive = []
     for path in sorted(p for p in read.listed if any(p.startswith(d + "/") and p.endswith(".json") for d in C.ARCHIVE_DIRS)):
@@ -182,7 +239,14 @@ def build_catalog(read, commit, as_of, gate_fn=gate):
         holding_recs += records(load(read(path)))
     all_ids += [r.get("id") for r in holding_recs]
     holding = dict(dirs=list(C.HOLDING_DIRS), present=bool(hold_files), files=hold_files, count=len(holding_recs))
+    if hold_blocks:
+        holding["blocks"] = hold_blocks
+    for q in quarters:
+        neet_q[q]["holding"] = len(holding_recs)
+    void_ids = sorted(x.get("id") for x in void)
+    all_ids += void_ids
     id_max = max(i for i in all_ids if isinstance(i, int))
+    next_id = max([FIRST_NEW_ID, id_max + 1] + [b["block"][1] + 1 for b in new_b + hold_blocks])
 
     # gate per quarter
     gates = {q: gate_fn(q) for q in quarters}
@@ -208,11 +272,26 @@ def build_catalog(read, commit, as_of, gate_fn=gate):
                     else:
                         c["live"].append(r["id"])
                         live_ids.append(r["id"])
+            new_paths = []
+            for b, (_, recs) in zip(new_b, new_recs):
+                if t["key"] in b["tiers"]:
+                    new_paths.append(b["path"])
+                    for r in recs:
+                        chips.setdefault(chip_of(chip_map, r), {"live": [], "archived": 0})["live"].append(r["id"])
+                        live_ids.append(r["id"])
+            held = {}
+            for _, folder, recs in hold_docs:
+                pf = C.parse_folder(folder)
+                if pf and t["key"] in C.class_tiers(cfg, pf[1]):
+                    for r in recs:
+                        held[chip_of(chip_map, r)] = held.get(chip_of(chip_map, r), 0) + 1
             lo, hi = span(live_ids)
             tiers.append(dict(key=t["key"], name=t["name"], hidden=bool(t.get("hidden")), files=paths,
-                              live=len(live_ids), archived=arch, holding=0, idMin=lo, idMax=hi,
-                              chips={k: dict(live=len(v["live"]), archived=v["archived"], holding=0,
+                              live=len(live_ids), archived=arch, holding=sum(held.values()), idMin=lo, idMax=hi,
+                              chips={k: dict(live=len(v["live"]), archived=v["archived"], holding=held.get(k, 0),
                                              idMin=span(v["live"])[0], idMax=span(v["live"])[1]) for k, v in chips.items()}))
+            if new_paths:
+                tiers[-1]["newBatches"] = new_paths
         eco["quarters"][q] = dict(active=q == active, gate=gates[q]["result"], tiers=tiers)
 
     # row-format files (FAILSPAN and BridgeWorks mirrors)
@@ -259,9 +338,10 @@ def build_catalog(read, commit, as_of, gate_fn=gate):
                                 "sample before they enter the index; they belong to no quarter",
                   "legacy": "batches/<quarter>/* stay where they are, byte-identical (tests/fetched_files.test.py)"},
         "banks": {
-            "neet": {"format": "records", "game": NEET_GAME,
-                     "idMaxEverUsed": id_max, "nextId": max(FIRST_NEW_ID, id_max + 1), "voidIds": [],
-                     "quarters": neet_q, "batches": neet_batches, "archive": archive, "holding": holding},
+            "neet": dict({"format": "records", "game": NEET_GAME,
+                          "idMaxEverUsed": id_max, "nextId": next_id, "voidIds": void_ids,
+                          "quarters": neet_q, "batches": neet_batches, "archive": archive, "holding": holding},
+                         **({"newBatches": new_b} if new_b else {}), **({"voidFile": C.VOID_FILE} if void else {})),
             "rows": {"format": "rows", "games": [g["game"] for g in row_cfgs], "fetchedByGames": False,
                      "batches": row_batches},
         },
@@ -330,8 +410,23 @@ def build_md(cat):
               f"{sum(a['eligibleNow'] for a in neet['archive']):,}. The archive is never cached or shipped.",
           f"Holding ({', '.join(f'`{d}/`' for d in h['dirs'])}): {h['count']} questions" + ("" if h["present"] else ", folder not created yet") + ".", ""]
 
+    nb, hb = neet.get("newBatches", []), h.get("blocks", [])
+    if nb or hb or neet["voidIds"]:
+        L += ["## New batches (append-only, belong to no quarter)", ""]
+        L += table(["File", "Tiers", "#Questions", "Block", "Ids", "Review", "Published", "sha256"],
+                   [[f"`{b['path']}`", ", ".join(b["tiers"]), n(b["live"]), rng(*b["block"]), rng(b["idMin"], b["idMax"]),
+                     f"{b['reviewResult']} by {b['reviewer']} on {b['reviewDate']}" if b["review"] else "**none**",
+                     b["publishedOn"] or "", f"`{b['sha256'][:16]}`"] for b in nb]) + [""]
+        if hb:
+            L += ["Holding blocks (waiting for review; their ids count as used):", ""]
+            L += table(["File", "Folder", "#Questions", "Block", "Ids", "Held on", "#Sample", "#Flagged"],
+                       [[f"`{b['path']}`", b["folder"], n(b["count"]), rng(*b["block"]), rng(b["idMin"], b["idMax"]),
+                         b["heldOn"] or "", n(b["sample"]), n(b["flagged"])] for b in hb]) + [""]
+        if neet["voidIds"]:
+            L += [f"Void ids (`{neet.get('voidFile', C.VOID_FILE)}`, never reused): " + ", ".join(map(str, neet["voidIds"])), ""]
     L += ["## Ids for new questions", "",
-          f"- Highest id ever used (both quarters, archive, holding): **{neet['idMaxEverUsed']:,}**",
+          f"- Highest id ever used (both quarters, " + ("new batches, void, " if nb or neet["voidIds"] else "")
+          + f"archive, holding): **{neet['idMaxEverUsed']:,}**",
           f"- Next id: **{neet['nextId']:,}**; new batches of {cat['rules']['batchSize']} at "
           f"`{cat['rules']['newBatchPath']}`, append-only, never edited, ids never reused",
           f"- Void ids: {len(neet['voidIds'])}", ""]
@@ -405,6 +500,13 @@ def verify(cat, read):
         except ValueError as e:
             out.append(f"{b['path']}: not valid JSON ({e})")
             continue
+        out += [f"{b['path']}: {k} {st[k]!r} differs from the catalog's {b[k]!r}" for k in st if k != "sha256" and st[k] != b[k]]
+    for b in cat["banks"]["neet"].get("newBatches", []):
+        raw = read(b["path"])
+        if raw is None or sha(raw) != b["sha256"]:
+            out.append(f"{b['path']}: " + ("missing" if raw is None else f"sha256 {sha(raw)[:16]} differs from the catalog's {b['sha256'][:16]}"))
+            continue
+        st, _ = neet_file_stats(raw, set(), chip_map)
         out += [f"{b['path']}: {k} {st[k]!r} differs from the catalog's {b[k]!r}" for k in st if k != "sha256" and st[k] != b[k]]
     for b in cat["banks"]["rows"]["batches"]:
         raw = read(b["path"])

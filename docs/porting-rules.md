@@ -32,7 +32,7 @@ Owner decisions D1 to D8 are applied; each place they changed the text is marked
 | Data format | row-based `data/q/<l>.json` `{s,q:[row\|null]}`, 5-field rows | row-based, 7-field rows | id-based records `{id,topic,chip,tier,source,licence,…}` from the hub |
 | Data path | `data/q/`, `data/levels.json` | `docs/data/q/`, mirrored in `web/data/q/` | hub `batches/{activeQuarter}/neet-*.json` (now `q1`), chips from `mappings/neet-topic-chip.json` |
 | Question order | row order | row order | **ascending id, as `games/ecossynthetica.json` states; Full NEET is the 6 files in id order [D6]** |
-| Live questions | 1,080 to 4,140 per class, bank check PASS | 334 to 3,595 per class, **rule 7 FAILS (6 problems); cleaned in its own release first [D3]** | 4,280 total, sizes PASS, **similar FAILS (29 problems); cleaned by an additive hub archive [D4]** |
+| Live questions | 1,080 to 4,140 per class, bank check PASS | 334 to 3,595 per class, **rule 7 FAILS (6 problems); cleaned in its own release first [D3]** | 4,275 total, sizes PASS, **similar PASS since release 3b (01-Dec-2026): 5 real repeats archived additively, 21 reviewed-distinct groups (64 questions) on the allow-list [D4]** |
 | Bengali | interface only; 0% of questions | interface **required for all new texts [D7]**; 0% of questions | 0% (flag only, not required) |
 | Published | `main` at `/` (Pages) | **`master` at `/docs`** (Pages); `web/` is a mirror | `main` at `/` (Pages) |
 | Service worker cache | `setu-shilpa-v11` (**v12 when it gets the 503 and Retry [D2]**) | `bridgeworks-campus-v16` | `ecos-v6` |
@@ -88,7 +88,7 @@ Each release has its own undo command.
 2. **Generate the old-save fixture(s)** by running the game's current live code in a headless browser: play to a mid state, then copy the localStorage value. BridgeWorks needs two fixtures (§3C) **[D5]**.
 3. **Clean the bank** with `check_bank.py` and test until it gives ALL PASS.
    - **BridgeWorks:** archive 7 questions into a new `docs/data/archive/` (mirrored in `web/`). This is **its own release, before the unlock change [D3]**.
-   - **NEET:** archive 38 questions additively in the hub, like Phase 1b. Batch files and `manifest.json` stay byte-identical, which `tests/fetched_files.test.py` checks **[D4]**.
+   - **NEET (done in release 3b, 01-Dec-2026):** the owner reviewed the 23 flagged groups. 5 real repeats were archived additively, like Phase 1b (`archive/neet/removed-2026-12-01.json`, ids appended to `mappings/neet-excluded-q1.json`). The other 21 groups (64 questions) are distinct questions and are listed in `review/neet-reviewed-distinct-q1.json`, which `check_bank.py` respects (see §5B). Batch files and `manifest.json` stay byte-identical, which `tests/fetched_files.test.py` checks **[D4]**.
 4. **Copy the files in 3A and add the adapters in 3B.** Test: `unlock.test.js` with the game's own `levels.json`, `similar.test.py`, `bank.test.py`. Also check that every new interface text has a Bengali line **[D7]**.
 5. **Write the migration and the merge (3C).** Test separately:
    - an **existing player** from the fixture keeps every class and question that was open, compared against the **commit before the change**;
@@ -140,7 +140,8 @@ Risks to existing players:
 - Chips: Physics, Chemistry, Organic Chemistry, Botany, Zoology.
 - Progress is an **id bitmap** per tier and profile. Question order is ascending id as the hub config states, and new ids are only ever appended **[D6]**.
 - **Existing profiles get every NEET tier fully open.** New profiles: demo 10 / step 10 / full at min(100, …), with no permanent lock.
-- **Before the game ships, the 38 similar NEET questions are archived additively in the hub [D4].**
+- **The NEET similar check passes before the game ships [D4].** The "38 to archive" was the rule's mechanical count, not 38 checked repeats. After the owner's review (01-Dec-2026), 5 real repeats are archived additively (28645, 7886, 13696, 13724, 13708; kept twins 13746, 7850, 13686, 13660, 13656), and 21 groups (64 questions) stay live as distinct questions on the allow-list `review/neet-reviewed-distinct-q1.json` (group, exact ids, class, reason, reviewer, review_date).
+- **How the allow-list is enforced.** `tools/check_bank.py` exempts a group only while its live ids are exactly the listed set: a new, held or incoming question in the same shape ends the exemption. Every run prints `EXEMPT N questions in G groups`. The checker fails if a listed id is not live, an id is in two groups, a group spans more than one similar shape, or a reason, reviewer or date is missing. The archive-repeat check is never exempted. The loader needs no change, because it does not apply the similar rule and only skips excluded ids.
 - **Files the games fetch from the hub must stay byte-identical** (`manifest.json`, `batches/*`). The hub's `tests/fetched_files.test.py` checks this against `c377692`.
 
 ## 6. Known limits
@@ -164,7 +165,7 @@ Risks to existing players:
 3. **BridgeWorks lower classes are open today.** Adding the permanent lock does not take away a class any current player has open, but it is a new restriction for new players.
 4. **The BridgeWorks bank fails rule 7 today:** 5 groups over the limit, 1 group with identical numbers, 7 questions to archive. It has no `data/archive/` folder. → **Resolved: cleaned in release 1, before the unlock change [D3].**
    - These figures (5 groups over the limit plus 1 group with identical numbers, 6 problems in all, 7 questions to archive) are the same finding counted two ways, not two separate findings.
-5. **The NEET bank fails the similar rule:** 13 groups over the limit, 13 groups with identical numbers, 38 questions to archive. → **Resolved: additive hub archive before NEET ships [D4].**
+5. **The NEET bank failed the similar rule:** 13 groups over the limit and 13 groups with identical numbers (23 groups, 72 questions, 29 problems). The 38 the rule would remove were a mechanical count. Most of these flags are false alarms: `similar_key()` ignores capitals (II × ii looks the same as Ii × Ii), and it does not read options, which is where the "which statement is correct" questions keep their statements. → **Resolved in release 3b (01-Dec-2026): 5 real repeats archived additively, 21 reviewed-distinct groups (64 questions) on the allow-list; 4,275 live, all bank rules pass [D4].**
 6. **BridgeWorks branches:** local `main` and `origin/main` and `origin/master` are all at `379d9d3`. Pages serves `master /docs`, and the remote default `HEAD` points to `master`. Pushes have to go to `master`.
 7. **The hub's `games/bridgeworks.json` is out of date.** It says "checked at `106d96f`" and that BridgeWorks loads the HUD bar. Since `41f7b03` the HUD bar is removed from `docs/index.html`, and BridgeWorks is now at `379d9d3`. → **Resolved: updated after BridgeWorks release 2 [D8].**
 8. **EcosSynthetica's `sw.js` (`ecos-v6`) is the weakest of the three:** it has no `cache: "reload"`, ignores core-file failures, and does no background caching. Its commit message says "offline sw.js v2", which does not match the cache name. Separately, `qa-bank.html` and `www/qa-bank.html` differ.
@@ -176,7 +177,7 @@ Risks to existing players:
 | D1 | Remove the BridgeWorks timed preview; the 10-question demo replaces it, and `S.preview` stays in the save, unused. | §3C, §5A, §7.2 |
 | D2 | FAILSPAN `sw.js` gets the 503 and Retry in its own release after BridgeWorks. | §2, §3A, §4, §7.1 |
 | D3 | The BridgeWorks bank cleanup (7 questions) is a separate release before the unlock change. | §2, §4, §7.4 |
-| D4 | NEET similars (38 questions) are cleaned by an additive hub archive; batch files stay byte-identical. | §2, §4, §5B, §7.5 |
+| D4 | NEET similars are cleaned additively in the hub: the 5 owner-confirmed real repeats are archived, and the 21 reviewed-distinct groups (64 questions) are on the allow-list `review/neet-reviewed-distinct-q1.json` (release 3b, 01-Dec-2026); batch files stay byte-identical. | §2, §4, §5B, §7.5 |
 | D5 | BridgeWorks saves with `start = -1` keep Class 8 full plus the old half/full classes; done in BridgeWorks' own wrapper, with `js/unlock.js` unchanged. | §3C, §4, §5A |
 | D6 | NEET order is id order as the hub config states (Full NEET = the 6 files in id order). | §2, §3B, §5B |
 | D7 | Bengali is required for the new BridgeWorks interface texts; question text stays English. | §2, §3B, §4, §5A, §6 |

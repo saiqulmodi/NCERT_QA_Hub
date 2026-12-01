@@ -1,6 +1,6 @@
 {
  "quarter": "q1",
- "note": "archived ids (archive/neet/removed-2026-11-29.json): not live, never reused",
+ "note": "archived ids (archive/neet/removed-2026-11-29.json, then archive/neet/removed-2026-12-01.json appended): not live, never reused",
  "ids": [
   6203,
   6207,
@@ -2117,6 +2117,11 @@
   28093,
   28095,
   28097,
-  28099
+  28099,
+  7886,
+  13696,
+  13708,
+  13724,
+  28645
  ]
 }

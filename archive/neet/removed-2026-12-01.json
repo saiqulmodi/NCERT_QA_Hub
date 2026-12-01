@@ -1,0 +1,114 @@
+{
+ "removed_on": "2026-12-01",
+ "eligible_after": "2027-05-29",
+ "quarter": "q1",
+ "rule": "owner review 2026-12-01 (release 3b): real repeats in the same-stem review list (review/neet-same-stem-q1.json): the same question, or the same case with only the count changed; the kept twin is the lower id and stays live",
+ "reviewer": "Saiqul (owner)",
+ "questions": [
+  {
+   "id": 7886,
+   "cls": 11,
+   "subject": "Chemistry",
+   "topic": "Some Basic Concepts of Chemistry",
+   "q": "4 mol H2 reacts with 2 mol O2 (2H2 + O2 → 2H2O). The limiting reagent and moles of water formed are:",
+   "opts": [
+    "neither (exact ratio); 8 mol",
+    "H2; 6 mol",
+    "neither (exact ratio); 4 mol",
+    "H2; 4 mol"
+   ],
+   "ans": 2,
+   "why": "Compare the 2 : 1 mole ratio.",
+   "group": "q1-g0059",
+   "kept": [
+    7850
+   ],
+   "removed_on": "2026-12-01",
+   "eligible_after": "2027-05-29"
+  },
+  {
+   "id": 13696,
+   "cls": 12,
+   "subject": "Biology",
+   "topic": "Principles of Inheritance and Variation",
+   "q": "In pea plants, inflated (I) is dominant over constricted (i). A cross Ii × ii gives 200 plants. How many are expected to be inflated (pod shape)?",
+   "opts": [
+    "200",
+    "0",
+    "100",
+    "50"
+   ],
+   "ans": 2,
+   "why": "Expected fraction 1/2 × 200 = 100.",
+   "group": "q1-g0147",
+   "kept": [
+    13686
+   ],
+   "removed_on": "2026-12-01",
+   "eligible_after": "2027-05-29"
+  },
+  {
+   "id": 13708,
+   "cls": 12,
+   "subject": "Biology",
+   "topic": "Principles of Inheritance and Variation",
+   "q": "In pea plants, yellow (Y) is dominant over green (y). A cross Yy × Yy gives 8 plants. How many are expected to be heterozygous (Yy)?",
+   "opts": [
+    "6",
+    "2",
+    "4",
+    "0"
+   ],
+   "ans": 2,
+   "why": "Expected fraction 1/2 × 8 = 4.",
+   "group": "q1-g0152",
+   "kept": [
+    13656
+   ],
+   "removed_on": "2026-12-01",
+   "eligible_after": "2027-05-29"
+  },
+  {
+   "id": 13724,
+   "cls": 12,
+   "subject": "Biology",
+   "topic": "Principles of Inheritance and Variation",
+   "q": "In pea plants, inflated (I) is dominant over constricted (i). A cross Ii × Ii gives 8 plants. How many are expected to be inflated (pod shape)?",
+   "opts": [
+    "2",
+    "4",
+    "0",
+    "6"
+   ],
+   "ans": 3,
+   "why": "Expected fraction 3/4 × 8 = 6.",
+   "group": "q1-g0147",
+   "kept": [
+    13660
+   ],
+   "removed_on": "2026-12-01",
+   "eligible_after": "2027-05-29"
+  },
+  {
+   "id": 28645,
+   "cls": 12,
+   "subject": "Biology",
+   "topic": "Principles of Inheritance and Variation",
+   "q": "The Dihybrid F2 phenotypic ratio is:",
+   "opts": [
+    "1:1",
+    "1:2:1",
+    "3:1",
+    "9:3:3:1"
+   ],
+   "ans": 3,
+   "why": "Dihybrid F2 phenotypic ratio: 9:3:3:1.",
+   "group": "q1-g0154",
+   "kept": [
+    13746
+   ],
+   "removed_on": "2026-12-01",
+   "eligible_after": "2027-05-29"
+  }
+ ]
+}

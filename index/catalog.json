@@ -1,0 +1,1491 @@
+{
+  "catalogVersion": 1,
+  "generatedBy": "tools/build_index.py",
+  "note": "Generated from git's stored bytes at checkedCommit; do not edit. docs/INDEX.md is the same data for people.",
+  "checkedCommit": "f215204",
+  "checkedOn": "2026-12-01",
+  "activeQuarter": "q1",
+  "quarters": [
+    "q1",
+    "q2"
+  ],
+  "rules": {
+    "batchSize": 100,
+    "firstNewId": 30001,
+    "newBatchPath": "banks/neet/<chip>-<class>/b<firstId>-<lastId>.json",
+    "newBatches": "append-only, immutable once published, ids never reused, gate PASS and a review sample before they enter the index; they belong to no quarter",
+    "legacy": "batches/<quarter>/* stay where they are, byte-identical (tests/fetched_files.test.py)"
+  },
+  "banks": {
+    "neet": {
+      "format": "records",
+      "game": "games/ecossynthetica.json",
+      "idMaxEverUsed": 29096,
+      "nextId": 30001,
+      "voidIds": [],
+      "quarters": {
+        "q1": {
+          "active": true,
+          "files": 6,
+          "records": 6396,
+          "live": 4275,
+          "archived": 2121,
+          "holding": 0,
+          "bytes": 2350436,
+          "excludedFile": "mappings/neet-excluded-q1.json",
+          "excludedIds": 2121,
+          "gate": {
+            "result": "PASS",
+            "summary": "ALL BANK RULES PASS",
+            "exempt": "64 questions in 21 groups reviewed as distinct (review/neet-reviewed-distinct-q1.json, 21 listed)",
+            "rules": [
+              {
+                "rule": "ids: unique integers, files in ascending id order, never reused (archive, holding, other quarters)",
+                "result": "PASS",
+                "problems": 0
+              },
+              {
+                "rule": "4 options and a valid answer index",
+                "result": "PASS",
+                "problems": 0
+              },
+              {
+                "rule": "required fields topic, chip, tier, source, licence; reviewer and review_date for MBBS",
+                "result": "PASS",
+                "problems": 0
+              },
+              {
+                "rule": "similar: at most 2 per group (bank + holding), never identical numbers, no repeat of the archive",
+                "result": "PASS",
+                "problems": 0,
+                "detail": "0 groups over the limit, 0 groups with identical numbers, 0 questions a cleanup would remove"
+              },
+              {
+                "rule": "allow-list review/neet-reviewed-distinct-q1.json: ids live, each in one group, one similar shape per group, reason, reviewer and review_date",
+                "result": "PASS",
+                "problems": 0
+              },
+              {
+                "rule": "sizes: at least 100 per tier and 30 per chip",
+                "result": "PASS",
+                "problems": 0
+              },
+              {
+                "rule": "shipped size of the active quarter",
+                "result": "PASS",
+                "problems": 0
+              }
+            ],
+            "reasons": []
+          }
+        },
+        "q2": {
+          "active": false,
+          "files": 6,
+          "records": 6393,
+          "live": 6393,
+          "archived": 0,
+          "holding": 0,
+          "bytes": 2358861,
+          "excludedFile": null,
+          "excludedIds": 0,
+          "gate": {
+            "result": "FAIL",
+            "summary": "2 RULE(S) BROKEN",
+            "exempt": "0 questions in 0 groups reviewed as distinct (review/neet-reviewed-distinct-q2.json, no allow-list)",
+            "rules": [
+              {
+                "rule": "ids: unique integers, files in ascending id order, never reused (archive, holding, other quarters)",
+                "result": "PASS",
+                "problems": 0
+              },
+              {
+                "rule": "4 options and a valid answer index",
+                "result": "PASS",
+                "problems": 0
+              },
+              {
+                "rule": "required fields topic, chip, tier, source, licence; reviewer and review_date for MBBS",
+                "result": "FAIL",
+                "problems": 6393,
+                "examples": [
+                  "neet11 id 6169: missing source, licence | Physics / Units and Measurement",
+                  "neet11 id 6171: missing source, licence | Physics / Units and Measurement",
+                  "neet11 id 6173: missing source, licence | Physics / Units and Measurement"
+                ]
+              },
+              {
+                "rule": "similar: at most 2 per group (bank + holding), never identical numbers, no repeat of the archive",
+                "result": "FAIL",
+                "problems": 375,
+                "detail": "361 groups over the limit, 13 groups with identical numbers, 2,161 questions a cleanup would remove",
+                "examples": [
+                  "identical numbers (none): neet12 id 12962 and neet12 id 21160 | alcohols, phenols and ethers: which statement is not correct",
+                  "identical numbers (none): neet12 id 12541 and neet12 id 20899 | chemical kinetics: which statement is not correct",
+                  "identical numbers (none): neet12 id 12714 and neet12 id 21000 | d- and f-block elements: which statement is correct"
+                ]
+              },
+              {
+                "rule": "allow-list review/neet-reviewed-distinct-q2.json: ids live, each in one group, one similar shape per group, reason, reviewer and review_date",
+                "result": "PASS",
+                "problems": 0
+              },
+              {
+                "rule": "sizes: at least 100 per tier and 30 per chip",
+                "result": "PASS",
+                "problems": 0
+              },
+              {
+                "rule": "shipped size of the active quarter",
+                "result": "PASS",
+                "problems": 0
+              }
+            ],
+            "reasons": [
+              "required fields topic, chip, tier, source, licence; reviewer and review_date for MBBS: 6393 problems",
+              "similar: at most 2 per group (bank + holding), never identical numbers, no repeat of the archive: 375 problems; 361 groups over the limit, 13 groups with identical numbers, 2,161 questions a cleanup would remove"
+            ]
+          }
+        }
+      },
+      "batches": [
+        {
+          "path": "batches/q1/neet-physics-11.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "2152c03cc8693fa9055820d7fb986898c198c025fc90bf0130720662b8d7b2e4",
+          "bytes": 455739,
+          "records": 1533,
+          "live": 640,
+          "archived": 893,
+          "holding": 0,
+          "idMin": 6168,
+          "idMax": 26358,
+          "chips": {
+            "Physics": {
+              "live": 640,
+              "archived": 893,
+              "idMin": 6168,
+              "idMax": 26350
+            }
+          }
+        },
+        {
+          "path": "batches/q1/neet-chemistry-11.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "03ba7e1509baa0d5f24f8cd7458debe9583d5e31723171d11a69ed43c720b22e",
+          "bytes": 227845,
+          "records": 727,
+          "live": 482,
+          "archived": 245,
+          "holding": 0,
+          "idMin": 7620,
+          "idMax": 26729,
+          "chips": {
+            "Chemistry": {
+              "live": 447,
+              "archived": 245,
+              "idMin": 7620,
+              "idMax": 26602
+            },
+            "Organic Chemistry": {
+              "live": 35,
+              "archived": 0,
+              "idMin": 8534,
+              "idMax": 26729
+            }
+          }
+        },
+        {
+          "path": "batches/q1/neet-biology-11.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "7acd6c8fc8241b6943f033751f9756177d9de5c71583cd09f060e38681e179f4",
+          "bytes": 441529,
+          "records": 915,
+          "live": 882,
+          "archived": 33,
+          "holding": 0,
+          "idMin": 8801,
+          "idMax": 27574,
+          "chips": {
+            "Botany": {
+              "live": 142,
+              "archived": 0,
+              "idMin": 8801,
+              "idMax": 27313
+            },
+            "Zoology": {
+              "live": 740,
+              "archived": 33,
+              "idMin": 9564,
+              "idMax": 27574
+            }
+          }
+        },
+        {
+          "path": "batches/q1/neet-physics-12.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "8cfa8c8ac2814adf3b97b8ad36f1e003503c0a6d9abd9ec512aca9c7bfd9f3e9",
+          "bytes": 459489,
+          "records": 1427,
+          "live": 687,
+          "archived": 740,
+          "holding": 0,
+          "idMin": 10776,
+          "idMax": 27975,
+          "chips": {
+            "Physics": {
+              "live": 687,
+              "archived": 740,
+              "idMin": 10776,
+              "idMax": 27975
+            }
+          }
+        },
+        {
+          "path": "batches/q1/neet-chemistry-12.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "184689be7c28fbae4c72cfc6c0d39c3522c97f9916990c59f8cb783dc1a9ce76",
+          "bytes": 357041,
+          "records": 876,
+          "live": 736,
+          "archived": 140,
+          "holding": 0,
+          "idMin": 12242,
+          "idMax": 28477,
+          "chips": {
+            "Chemistry": {
+              "live": 496,
+              "archived": 140,
+              "idMin": 12242,
+              "idMax": 28477
+            },
+            "Organic Chemistry": {
+              "live": 240,
+              "archived": 0,
+              "idMin": 12881,
+              "idMax": 28437
+            }
+          }
+        },
+        {
+          "path": "batches/q1/neet-biology-12.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "f55abb74b7472f7d83b1fb6e966b78d87cec84224bd83c63eed013a641810ce2",
+          "bytes": 408793,
+          "records": 918,
+          "live": 848,
+          "archived": 70,
+          "holding": 0,
+          "idMin": 13620,
+          "idMax": 29096,
+          "chips": {
+            "Botany": {
+              "live": 637,
+              "archived": 59,
+              "idMin": 13620,
+              "idMax": 29096
+            },
+            "Zoology": {
+              "live": 211,
+              "archived": 11,
+              "idMin": 14408,
+              "idMax": 28974
+            }
+          }
+        },
+        {
+          "path": "batches/q2/neet-physics-11.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "0f402cc6c765155c4e64019db77a05b69cf86a12bc193011cc5330415b9588ff",
+          "bytes": 456063,
+          "records": 1533,
+          "live": 1533,
+          "archived": 0,
+          "holding": 0,
+          "idMin": 6169,
+          "idMax": 26359,
+          "chips": {
+            "Physics": {
+              "live": 1533,
+              "archived": 0,
+              "idMin": 6169,
+              "idMax": 26359
+            }
+          }
+        },
+        {
+          "path": "batches/q2/neet-chemistry-11.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "01a578b1a618c3c44e2f021631d749a894f850806c38e11c4cecfe18fd350626",
+          "bytes": 231175,
+          "records": 726,
+          "live": 726,
+          "archived": 0,
+          "holding": 0,
+          "idMin": 7621,
+          "idMax": 26722,
+          "chips": {
+            "Chemistry": {
+              "live": 688,
+              "archived": 0,
+              "idMin": 7621,
+              "idMax": 26607
+            },
+            "Organic Chemistry": {
+              "live": 38,
+              "archived": 0,
+              "idMin": 8525,
+              "idMax": 26722
+            }
+          }
+        },
+        {
+          "path": "batches/q2/neet-biology-11.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "7ccb8927fee186b47cc18b869f5be1a596bac03f690c8dfa03f03c67247229bd",
+          "bytes": 444406,
+          "records": 914,
+          "live": 914,
+          "archived": 0,
+          "holding": 0,
+          "idMin": 8803,
+          "idMax": 27573,
+          "chips": {
+            "Botany": {
+              "live": 143,
+              "archived": 0,
+              "idMin": 8803,
+              "idMax": 27318
+            },
+            "Zoology": {
+              "live": 771,
+              "archived": 0,
+              "idMin": 9565,
+              "idMax": 27573
+            }
+          }
+        },
+        {
+          "path": "batches/q2/neet-physics-12.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "122b7e4ff066cc2d57c1e4464a0c39d7dba5227efbb1c24e7ccf77927daee104",
+          "bytes": 458283,
+          "records": 1427,
+          "live": 1427,
+          "archived": 0,
+          "holding": 0,
+          "idMin": 10777,
+          "idMax": 27976,
+          "chips": {
+            "Physics": {
+              "live": 1427,
+              "archived": 0,
+              "idMin": 10777,
+              "idMax": 27976
+            }
+          }
+        },
+        {
+          "path": "batches/q2/neet-chemistry-12.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "b2f4f028332db25c379e9f14166e017ee30485c915c71fcda9ba14f7383a6c7d",
+          "bytes": 358938,
+          "records": 876,
+          "live": 876,
+          "archived": 0,
+          "holding": 0,
+          "idMin": 12245,
+          "idMax": 28478,
+          "chips": {
+            "Chemistry": {
+              "live": 636,
+              "archived": 0,
+              "idMin": 12245,
+              "idMax": 28478
+            },
+            "Organic Chemistry": {
+              "live": 240,
+              "archived": 0,
+              "idMin": 12880,
+              "idMax": 28441
+            }
+          }
+        },
+        {
+          "path": "batches/q2/neet-biology-12.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "6c920a43e9ba16b7ce909ad6aec5d4ddadde6598a16f6ce1821619e755b3af4d",
+          "bytes": 409996,
+          "records": 917,
+          "live": 917,
+          "archived": 0,
+          "holding": 0,
+          "idMin": 13621,
+          "idMax": 29095,
+          "chips": {
+            "Botany": {
+              "live": 696,
+              "archived": 0,
+              "idMin": 13621,
+              "idMax": 29095
+            },
+            "Zoology": {
+              "live": 221,
+              "archived": 0,
+              "idMin": 14409,
+              "idMax": 28973
+            }
+          }
+        }
+      ],
+      "archive": [
+        {
+          "path": "archive/neet/removed-2026-11-29.json",
+          "sha256": "9ff22e51b507a147cb0be371edafb2c6b0fc7d6948d855735626175199a34f57",
+          "quarter": "q1",
+          "removedOn": "2026-11-29",
+          "count": 2116,
+          "eligibleAfter": "2027-05-29",
+          "eligibleAfterLatest": "2027-05-29",
+          "eligibleNow": 0,
+          "returned": 0,
+          "public": true,
+          "cached": false
+        },
+        {
+          "path": "archive/neet/removed-2026-12-01.json",
+          "sha256": "da6fde93533a8c6dd2687e5dfe12a59c3695998427251a18390e212d99306f7d",
+          "quarter": "q1",
+          "removedOn": "2026-12-01",
+          "count": 5,
+          "eligibleAfter": "2027-05-29",
+          "eligibleAfterLatest": "2027-05-29",
+          "eligibleNow": 0,
+          "returned": 0,
+          "public": true,
+          "cached": false
+        }
+      ],
+      "holding": {
+        "dirs": [
+          "holding/neet"
+        ],
+        "present": false,
+        "files": [],
+        "count": 0
+      }
+    },
+    "rows": {
+      "format": "rows",
+      "games": [
+        "failspan",
+        "bridgeworks"
+      ],
+      "fetchedByGames": false,
+      "batches": [
+        {
+          "path": "batches/q1/8.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "c812d7c147a2783df23376d308c5cd73dbbd872203e4d252b49e33f785973276",
+          "bytes": 218234,
+          "rows": 544,
+          "live": 544,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 543
+        },
+        {
+          "path": "batches/q1/9.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "dc3bb9c6720cef73a8534d2f07439ff87af10ec70c7c1c37b80302e0c67a9de1",
+          "bytes": 207705,
+          "rows": 543,
+          "live": 543,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 542
+        },
+        {
+          "path": "batches/q1/10.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "906f27f3c1165d40b10ac8fb974cbc57ffb724a206bc16b722585206dc704529",
+          "bytes": 260519,
+          "rows": 644,
+          "live": 644,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 643
+        },
+        {
+          "path": "batches/q1/11.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "953432646472bf3872ca204297d4d40d97ff28731d0e798c0486b4e3273265c0",
+          "bytes": 652091,
+          "rows": 2204,
+          "live": 2204,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 2203
+        },
+        {
+          "path": "batches/q1/12.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "45b3544e9f577617664ea6e2228ef87e43dc3a32e10157ca4b2b9697b671a2d6",
+          "bytes": 751634,
+          "rows": 2282,
+          "live": 2282,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 2281
+        },
+        {
+          "path": "batches/q1/15.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "3d1ee667be0e1df7f7967720b332eb21719602de096bd6dc91b0b31742c7053a",
+          "bytes": 55474,
+          "rows": 310,
+          "live": 310,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 309
+        },
+        {
+          "path": "batches/q1/13.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "c5184783b91a06f5239e0ff971ceb62d2cd0bc208ee718f7e460ab54134e656f",
+          "bytes": 494994,
+          "rows": 1084,
+          "live": 1084,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 1083
+        },
+        {
+          "path": "batches/q1/14.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "f9a38b53be8c4602923a257741a826758ec3fbb02745d6ea1e1fa97c5f1f8f8a",
+          "bytes": 509357,
+          "rows": 1009,
+          "live": 1009,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 1008
+        },
+        {
+          "path": "batches/q1/16.json",
+          "kind": "legacy",
+          "quarter": "q1",
+          "immutable": true,
+          "sha256": "f8d95f5af36bdc5e49ecf5d604b12329ca3499ce93035516771f4d6b26239d91",
+          "bytes": 32291,
+          "rows": 168,
+          "live": 168,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 167
+        },
+        {
+          "path": "batches/q2/8.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "089bb770b0aed272b3c707adccb4cfb571783f872fc69bd0ada351fa9954da8d",
+          "bytes": 213123,
+          "rows": 537,
+          "live": 537,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 536
+        },
+        {
+          "path": "batches/q2/9.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "ceddaa7d18ca6eca8b1a306d6e685cecc7c09ad2db8f0a703a00bd80ae348509",
+          "bytes": 205397,
+          "rows": 539,
+          "live": 539,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 538
+        },
+        {
+          "path": "batches/q2/10.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "7e8908e767ac4ebc12d6c3bd781bcdc5d176698619d94d84aed78201e7e65e1c",
+          "bytes": 263204,
+          "rows": 649,
+          "live": 649,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 648
+        },
+        {
+          "path": "batches/q2/11.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "8a398e888eaeadf91094e83f5dd6c5a844f21dbe2b6ca0ba79d7b00e26ced839",
+          "bytes": 653657,
+          "rows": 2186,
+          "live": 2186,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 2185
+        },
+        {
+          "path": "batches/q2/12.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "fd50105c15ea897a1af7786fa8b194cafd21d5d4e07534e9da4d197a019b9743",
+          "bytes": 756366,
+          "rows": 2298,
+          "live": 2298,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 2297
+        },
+        {
+          "path": "batches/q2/15.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "d8473384f3deff3ef26af0d0a4804de9939b34ef421b3fad0b46eb463f0c231e",
+          "bytes": 55919,
+          "rows": 310,
+          "live": 310,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 309
+        },
+        {
+          "path": "batches/q2/13.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "7608da8a395f5394ef746abfb75271cf11e1b00c6ba26e6247a2ea8f3df9c36d",
+          "bytes": 503113,
+          "rows": 1090,
+          "live": 1090,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 1089
+        },
+        {
+          "path": "batches/q2/14.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "a343424c5ebd7b53f5067b04291562150aeb583c759d60742bcb8eac3c6f4a54",
+          "bytes": 514098,
+          "rows": 1007,
+          "live": 1007,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 1006
+        },
+        {
+          "path": "batches/q2/16.json",
+          "kind": "legacy",
+          "quarter": "q2",
+          "immutable": true,
+          "sha256": "df6c6bf9e6c626a54cff7b910aca1b837184caf09bac98e4767abf89bd27ec2d",
+          "bytes": 31954,
+          "rows": 166,
+          "live": 166,
+          "archived": 0,
+          "rowMin": 0,
+          "rowMax": 165
+        }
+      ]
+    }
+  },
+  "games": {
+    "ecossynthetica": {
+      "file": "games/ecossynthetica.json",
+      "bank": "neet",
+      "status": "planned (Phase 1a): describes what EcosSynthetica will read from the hub; the game does not read this file yet",
+      "quarters": {
+        "q1": {
+          "active": true,
+          "gate": "PASS",
+          "tiers": [
+            {
+              "key": "neet11",
+              "name": "NEET 11",
+              "hidden": false,
+              "files": [
+                "batches/q1/neet-physics-11.json",
+                "batches/q1/neet-chemistry-11.json",
+                "batches/q1/neet-biology-11.json"
+              ],
+              "live": 2004,
+              "archived": 1171,
+              "holding": 0,
+              "idMin": 6168,
+              "idMax": 27574,
+              "chips": {
+                "Physics": {
+                  "live": 640,
+                  "archived": 893,
+                  "holding": 0,
+                  "idMin": 6168,
+                  "idMax": 26350
+                },
+                "Chemistry": {
+                  "live": 447,
+                  "archived": 245,
+                  "holding": 0,
+                  "idMin": 7620,
+                  "idMax": 26602
+                },
+                "Organic Chemistry": {
+                  "live": 35,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 8534,
+                  "idMax": 26729
+                },
+                "Botany": {
+                  "live": 142,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 8801,
+                  "idMax": 27313
+                },
+                "Zoology": {
+                  "live": 740,
+                  "archived": 33,
+                  "holding": 0,
+                  "idMin": 9564,
+                  "idMax": 27574
+                }
+              }
+            },
+            {
+              "key": "neet12",
+              "name": "NEET 12",
+              "hidden": false,
+              "files": [
+                "batches/q1/neet-physics-12.json",
+                "batches/q1/neet-chemistry-12.json",
+                "batches/q1/neet-biology-12.json"
+              ],
+              "live": 2271,
+              "archived": 950,
+              "holding": 0,
+              "idMin": 10776,
+              "idMax": 29096,
+              "chips": {
+                "Physics": {
+                  "live": 687,
+                  "archived": 740,
+                  "holding": 0,
+                  "idMin": 10776,
+                  "idMax": 27975
+                },
+                "Chemistry": {
+                  "live": 496,
+                  "archived": 140,
+                  "holding": 0,
+                  "idMin": 12242,
+                  "idMax": 28477
+                },
+                "Organic Chemistry": {
+                  "live": 240,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 12881,
+                  "idMax": 28437
+                },
+                "Botany": {
+                  "live": 637,
+                  "archived": 59,
+                  "holding": 0,
+                  "idMin": 13620,
+                  "idMax": 29096
+                },
+                "Zoology": {
+                  "live": 211,
+                  "archived": 11,
+                  "holding": 0,
+                  "idMin": 14408,
+                  "idMax": 28974
+                }
+              }
+            },
+            {
+              "key": "neet",
+              "name": "Full NEET",
+              "hidden": false,
+              "files": [
+                "batches/q1/neet-physics-11.json",
+                "batches/q1/neet-chemistry-11.json",
+                "batches/q1/neet-biology-11.json",
+                "batches/q1/neet-physics-12.json",
+                "batches/q1/neet-chemistry-12.json",
+                "batches/q1/neet-biology-12.json"
+              ],
+              "live": 4275,
+              "archived": 2121,
+              "holding": 0,
+              "idMin": 6168,
+              "idMax": 29096,
+              "chips": {
+                "Physics": {
+                  "live": 1327,
+                  "archived": 1633,
+                  "holding": 0,
+                  "idMin": 6168,
+                  "idMax": 27975
+                },
+                "Chemistry": {
+                  "live": 943,
+                  "archived": 385,
+                  "holding": 0,
+                  "idMin": 7620,
+                  "idMax": 28477
+                },
+                "Organic Chemistry": {
+                  "live": 275,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 8534,
+                  "idMax": 28437
+                },
+                "Botany": {
+                  "live": 779,
+                  "archived": 59,
+                  "holding": 0,
+                  "idMin": 8801,
+                  "idMax": 29096
+                },
+                "Zoology": {
+                  "live": 951,
+                  "archived": 44,
+                  "holding": 0,
+                  "idMin": 9564,
+                  "idMax": 28974
+                }
+              }
+            },
+            {
+              "key": "mbbs",
+              "name": "MBBS",
+              "hidden": true,
+              "files": [],
+              "live": 0,
+              "archived": 0,
+              "holding": 0,
+              "idMin": null,
+              "idMax": null,
+              "chips": {}
+            }
+          ]
+        },
+        "q2": {
+          "active": false,
+          "gate": "FAIL",
+          "tiers": [
+            {
+              "key": "neet11",
+              "name": "NEET 11",
+              "hidden": false,
+              "files": [
+                "batches/q2/neet-physics-11.json",
+                "batches/q2/neet-chemistry-11.json",
+                "batches/q2/neet-biology-11.json"
+              ],
+              "live": 3173,
+              "archived": 0,
+              "holding": 0,
+              "idMin": 6169,
+              "idMax": 27573,
+              "chips": {
+                "Physics": {
+                  "live": 1533,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 6169,
+                  "idMax": 26359
+                },
+                "Chemistry": {
+                  "live": 688,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 7621,
+                  "idMax": 26607
+                },
+                "Organic Chemistry": {
+                  "live": 38,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 8525,
+                  "idMax": 26722
+                },
+                "Botany": {
+                  "live": 143,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 8803,
+                  "idMax": 27318
+                },
+                "Zoology": {
+                  "live": 771,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 9565,
+                  "idMax": 27573
+                }
+              }
+            },
+            {
+              "key": "neet12",
+              "name": "NEET 12",
+              "hidden": false,
+              "files": [
+                "batches/q2/neet-physics-12.json",
+                "batches/q2/neet-chemistry-12.json",
+                "batches/q2/neet-biology-12.json"
+              ],
+              "live": 3220,
+              "archived": 0,
+              "holding": 0,
+              "idMin": 10777,
+              "idMax": 29095,
+              "chips": {
+                "Physics": {
+                  "live": 1427,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 10777,
+                  "idMax": 27976
+                },
+                "Chemistry": {
+                  "live": 636,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 12245,
+                  "idMax": 28478
+                },
+                "Organic Chemistry": {
+                  "live": 240,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 12880,
+                  "idMax": 28441
+                },
+                "Botany": {
+                  "live": 696,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 13621,
+                  "idMax": 29095
+                },
+                "Zoology": {
+                  "live": 221,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 14409,
+                  "idMax": 28973
+                }
+              }
+            },
+            {
+              "key": "neet",
+              "name": "Full NEET",
+              "hidden": false,
+              "files": [
+                "batches/q2/neet-physics-11.json",
+                "batches/q2/neet-chemistry-11.json",
+                "batches/q2/neet-biology-11.json",
+                "batches/q2/neet-physics-12.json",
+                "batches/q2/neet-chemistry-12.json",
+                "batches/q2/neet-biology-12.json"
+              ],
+              "live": 6393,
+              "archived": 0,
+              "holding": 0,
+              "idMin": 6169,
+              "idMax": 29095,
+              "chips": {
+                "Physics": {
+                  "live": 2960,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 6169,
+                  "idMax": 27976
+                },
+                "Chemistry": {
+                  "live": 1324,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 7621,
+                  "idMax": 28478
+                },
+                "Organic Chemistry": {
+                  "live": 278,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 8525,
+                  "idMax": 28441
+                },
+                "Botany": {
+                  "live": 839,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 8803,
+                  "idMax": 29095
+                },
+                "Zoology": {
+                  "live": 992,
+                  "archived": 0,
+                  "holding": 0,
+                  "idMin": 9565,
+                  "idMax": 28973
+                }
+              }
+            },
+            {
+              "key": "mbbs",
+              "name": "MBBS",
+              "hidden": true,
+              "files": [],
+              "live": 0,
+              "archived": 0,
+              "holding": 0,
+              "idMin": null,
+              "idMax": null,
+              "chips": {}
+            }
+          ]
+        }
+      }
+    },
+    "failspan": {
+      "file": "games/failspan.json",
+      "bank": "rows",
+      "mirrorOnly": true,
+      "fetchesHubBatches": false,
+      "quarters": {
+        "q1": {
+          "active": true,
+          "tiers": [
+            {
+              "key": "8",
+              "name": "Class 8",
+              "file": "batches/q1/8.json",
+              "live": 544,
+              "rowMin": 0,
+              "rowMax": 543,
+              "archived": 0
+            },
+            {
+              "key": "9",
+              "name": "Class 9",
+              "file": "batches/q1/9.json",
+              "live": 543,
+              "rowMin": 0,
+              "rowMax": 542,
+              "archived": 0
+            },
+            {
+              "key": "10",
+              "name": "Class 10",
+              "file": "batches/q1/10.json",
+              "live": 644,
+              "rowMin": 0,
+              "rowMax": 643,
+              "archived": 0
+            },
+            {
+              "key": "11",
+              "name": "Class 11",
+              "file": "batches/q1/11.json",
+              "live": 2204,
+              "rowMin": 0,
+              "rowMax": 2203,
+              "archived": 0
+            },
+            {
+              "key": "12",
+              "name": "Class 12",
+              "file": "batches/q1/12.json",
+              "live": 2282,
+              "rowMin": 0,
+              "rowMax": 2281,
+              "archived": 0
+            },
+            {
+              "key": "15",
+              "name": "BE",
+              "file": "batches/q1/15.json",
+              "live": 310,
+              "rowMin": 0,
+              "rowMax": 309,
+              "archived": 0
+            },
+            {
+              "key": "13",
+              "name": "NIT",
+              "file": "batches/q1/13.json",
+              "live": 1084,
+              "rowMin": 0,
+              "rowMax": 1083,
+              "archived": 0
+            },
+            {
+              "key": "14",
+              "name": "IIT",
+              "file": "batches/q1/14.json",
+              "live": 1009,
+              "rowMin": 0,
+              "rowMax": 1008,
+              "archived": 0
+            },
+            {
+              "key": "16",
+              "name": "Expert Engineer",
+              "file": "batches/q1/16.json",
+              "live": 168,
+              "rowMin": 0,
+              "rowMax": 167,
+              "archived": 0
+            }
+          ]
+        },
+        "q2": {
+          "active": false,
+          "tiers": [
+            {
+              "key": "8",
+              "name": "Class 8",
+              "file": "batches/q2/8.json",
+              "live": 537,
+              "rowMin": 0,
+              "rowMax": 536,
+              "archived": 0
+            },
+            {
+              "key": "9",
+              "name": "Class 9",
+              "file": "batches/q2/9.json",
+              "live": 539,
+              "rowMin": 0,
+              "rowMax": 538,
+              "archived": 0
+            },
+            {
+              "key": "10",
+              "name": "Class 10",
+              "file": "batches/q2/10.json",
+              "live": 649,
+              "rowMin": 0,
+              "rowMax": 648,
+              "archived": 0
+            },
+            {
+              "key": "11",
+              "name": "Class 11",
+              "file": "batches/q2/11.json",
+              "live": 2186,
+              "rowMin": 0,
+              "rowMax": 2185,
+              "archived": 0
+            },
+            {
+              "key": "12",
+              "name": "Class 12",
+              "file": "batches/q2/12.json",
+              "live": 2298,
+              "rowMin": 0,
+              "rowMax": 2297,
+              "archived": 0
+            },
+            {
+              "key": "15",
+              "name": "BE",
+              "file": "batches/q2/15.json",
+              "live": 310,
+              "rowMin": 0,
+              "rowMax": 309,
+              "archived": 0
+            },
+            {
+              "key": "13",
+              "name": "NIT",
+              "file": "batches/q2/13.json",
+              "live": 1090,
+              "rowMin": 0,
+              "rowMax": 1089,
+              "archived": 0
+            },
+            {
+              "key": "14",
+              "name": "IIT",
+              "file": "batches/q2/14.json",
+              "live": 1007,
+              "rowMin": 0,
+              "rowMax": 1006,
+              "archived": 0
+            },
+            {
+              "key": "16",
+              "name": "Expert Engineer",
+              "file": "batches/q2/16.json",
+              "live": 166,
+              "rowMin": 0,
+              "rowMax": 165,
+              "archived": 0
+            }
+          ]
+        }
+      }
+    },
+    "bridgeworks": {
+      "file": "games/bridgeworks.json",
+      "bank": "rows",
+      "mirrorOnly": true,
+      "fetchesHubBatches": false,
+      "quarters": {
+        "q1": {
+          "active": true,
+          "tiers": [
+            {
+              "key": "8",
+              "name": "Class 8",
+              "file": "batches/q1/8.json",
+              "live": 544,
+              "rowMin": 0,
+              "rowMax": 543,
+              "archived": 0
+            },
+            {
+              "key": "9",
+              "name": "Class 9",
+              "file": "batches/q1/9.json",
+              "live": 543,
+              "rowMin": 0,
+              "rowMax": 542,
+              "archived": 0
+            },
+            {
+              "key": "10",
+              "name": "Class 10",
+              "file": "batches/q1/10.json",
+              "live": 644,
+              "rowMin": 0,
+              "rowMax": 643,
+              "archived": 0
+            },
+            {
+              "key": "11",
+              "name": "Class 11",
+              "file": "batches/q1/11.json",
+              "live": 2204,
+              "rowMin": 0,
+              "rowMax": 2203,
+              "archived": 0
+            },
+            {
+              "key": "12",
+              "name": "Class 12",
+              "file": "batches/q1/12.json",
+              "live": 2282,
+              "rowMin": 0,
+              "rowMax": 2281,
+              "archived": 0
+            },
+            {
+              "key": "15",
+              "name": "BE",
+              "file": "batches/q1/15.json",
+              "live": 310,
+              "rowMin": 0,
+              "rowMax": 309,
+              "archived": 0
+            },
+            {
+              "key": "13",
+              "name": "NIT",
+              "file": "batches/q1/13.json",
+              "live": 1084,
+              "rowMin": 0,
+              "rowMax": 1083,
+              "archived": 0
+            },
+            {
+              "key": "14",
+              "name": "IIT",
+              "file": "batches/q1/14.json",
+              "live": 1009,
+              "rowMin": 0,
+              "rowMax": 1008,
+              "archived": 0
+            },
+            {
+              "key": "16",
+              "name": "Expert Engineer",
+              "file": "batches/q1/16.json",
+              "live": 168,
+              "rowMin": 0,
+              "rowMax": 167,
+              "archived": 0
+            }
+          ]
+        },
+        "q2": {
+          "active": false,
+          "tiers": [
+            {
+              "key": "8",
+              "name": "Class 8",
+              "file": "batches/q2/8.json",
+              "live": 537,
+              "rowMin": 0,
+              "rowMax": 536,
+              "archived": 0
+            },
+            {
+              "key": "9",
+              "name": "Class 9",
+              "file": "batches/q2/9.json",
+              "live": 539,
+              "rowMin": 0,
+              "rowMax": 538,
+              "archived": 0
+            },
+            {
+              "key": "10",
+              "name": "Class 10",
+              "file": "batches/q2/10.json",
+              "live": 649,
+              "rowMin": 0,
+              "rowMax": 648,
+              "archived": 0
+            },
+            {
+              "key": "11",
+              "name": "Class 11",
+              "file": "batches/q2/11.json",
+              "live": 2186,
+              "rowMin": 0,
+              "rowMax": 2185,
+              "archived": 0
+            },
+            {
+              "key": "12",
+              "name": "Class 12",
+              "file": "batches/q2/12.json",
+              "live": 2298,
+              "rowMin": 0,
+              "rowMax": 2297,
+              "archived": 0
+            },
+            {
+              "key": "15",
+              "name": "BE",
+              "file": "batches/q2/15.json",
+              "live": 310,
+              "rowMin": 0,
+              "rowMax": 309,
+              "archived": 0
+            },
+            {
+              "key": "13",
+              "name": "NIT",
+              "file": "batches/q2/13.json",
+              "live": 1090,
+              "rowMin": 0,
+              "rowMax": 1089,
+              "archived": 0
+            },
+            {
+              "key": "14",
+              "name": "IIT",
+              "file": "batches/q2/14.json",
+              "live": 1007,
+              "rowMin": 0,
+              "rowMax": 1006,
+              "archived": 0
+            },
+            {
+              "key": "16",
+              "name": "Expert Engineer",
+              "file": "batches/q2/16.json",
+              "live": 166,
+              "rowMin": 0,
+              "rowMax": 165,
+              "archived": 0
+            }
+          ]
+        }
+      }
+    }
+  },
+  "size": {
+    "limitBytes": 5242880,
+    "limitFrom": "games/ecossynthetica.json settings.maxShippedBytes",
+    "note": "the NEET files of a quarter, as git stores them (decision 8: NEET is an optional pack outside EcosSynthetica's 20 MB core); the row-format files are not fetched by any game and have no limit",
+    "quarters": {
+      "q1": {
+        "neetBytes": 2350436,
+        "neetFiles": 6,
+        "withinLimit": true,
+        "headroomBytes": 2892444,
+        "rowBytes": 3182299
+      },
+      "q2": {
+        "neetBytes": 2358861,
+        "neetFiles": 6,
+        "withinLimit": true,
+        "headroomBytes": 2884019,
+        "rowBytes": 3196831
+      }
+    }
+  }
+}

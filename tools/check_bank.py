@@ -5,6 +5,7 @@
     python tools/check_bank.py                            # the id-based NEET bank of games/ecossynthetica.json, active quarter
     python tools/check_bank.py --quarter q2               # another quarter
     python tools/check_bank.py --incoming new.json        # also check new id-based questions
+    python tools/check_bank.py --incoming-batch b.json    # a new batch (tools/new_batch.py), strict rules
     python tools/check_bank.py --list-removals            # print every id a duplicate cleanup would remove
     python tools/check_bank.py --rows --root <game>       # FAILSPAN's row-format checker, unchanged
 
@@ -20,6 +21,11 @@ Record-format gate (problems are listed by tier and question id, not by row):
               with identical numbers, no live question repeating an archived one
   sizes       at least 100 live questions per tier and 30 per chip in it
   shipped     the active quarter's files within settings.maxShippedBytes (5 MB)
+  new batches (only when banks/neet, holding/neet or banks/neet/void-ids.json exist; index phase 2) published batches
+              banks/neet/<chip>-<class>/b<first>-<last>.json are live in every quarter: blocks of 100 ids from 30001,
+              no two blocks overlapping, ids inside their block, class and chip of the folder, own source and
+              licence, no text-only word, a passing review file review/batches/<name>.json; holding files are blocks
+              too; void ids are never reused. --incoming-batch applies the same rules to a batch on its way in.
 Flags (shown, never a failure): Biology wording (>= 80% of words shared, not already similar), Bengali missing,
 text-only words ("figure", "diagram", "shown", "structure of", "label").
 Exit code 0 when every rule passes, 1 when one is broken.
@@ -260,6 +266,21 @@ EXCLUDED = "mappings/neet-excluded-{quarter}.json"   # archived ids: skipped for
 # archive-repeat check is never exempted. Game config "reviewedDistinct" overrides the path.
 REVIEWED = "review/neet-reviewed-distinct-{quarter}.json"
 REVIEWED_REQUIRED = ("reason", "reviewer", "review_date")
+# New batches (index phase 2, 01-Dec-2026; index decisions 1, 2, 4, 5 and 7). Published batches are
+# banks/neet/<chip>-<class>/b<first>-<last>.json: a bank-wide block of BATCH_SIZE ids from FIRST_NEW_ID, never edited.
+# They belong to no quarter (live in every quarter), in every tier with a bank file of their class (-<class>.json).
+# holding/neet/b<first>-<last>.json is a block waiting for review (its ids count as used); banks/neet/void-ids.json
+# lists dropped ids, never reused. A new-batch question carries its own source and licence (the bank-level provenance
+# record covers only the legacy files) and has no text-only word. A published batch needs a passing review file
+# review/batches/b<first>-<last>.json. While banks/, the void file and holding are absent nothing here changes a result
+# or a printed line.
+BANKS_DIRS = ["banks/neet"]
+VOID_FILE = "banks/neet/void-ids.json"
+REVIEW_DIR = "review/batches"
+FIRST_NEW_ID, BATCH_SIZE = 30001, 100
+BATCH_NAME = re.compile(r"^b(\d+)-(\d+)(?:\.json)?$")
+FOLDER_NAME = re.compile(r"^([a-z0-9]+(?:-[a-z0-9]+)*)-(\d+)$")
+REVIEW_REQUIRED = ("reviewer", "review_date", "result")
 
 
 def _json(path):
@@ -371,7 +392,258 @@ def load_records(root, game_file, quarter=None, exclude=True):
                            q=r.get("q"), o=r.get("opts"), a=r.get("ans"), shape=shape, nums=nums,
                            bn=any(r.get(k) for k in BENGALI_FIELDS)))
         order.append((f, ids))
+    for rel in batch_files(root, cfg.get("banksDirs", BANKS_DIRS)):      # new batches: live in every quarter
+        folder = parse_folder(rel.split("/")[-2])
+        tiers = class_tiers(cfg, folder[1]) if folder else []
+        path = os.path.join(root, rel)
+        sizes[rel] = os.path.getsize(path)
+        ids = []
+        for r in _records(_json(path)):
+            ids.append(r.get("id"))
+            if r.get("id") in excluded:
+                cfg["_excluded_found"].add(r.get("id"))
+                continue
+            shape, nums = similar_key(str(r.get("q", "")))
+            qs.append(dict(id=r.get("id"), file=rel, tier=tiers[0] if tiers else "batch", tiers=tiers, subject=r.get("subject"),
+                           topic=r.get("topic"), chip=(chip_map["map"].get(r.get("subject"), {}) or {}).get(r.get("topic")),
+                           source=r.get("source"), licence=r.get("licence"), reviewer=r.get("reviewer"),
+                           review_date=r.get("review_date"), q=r.get("q"), o=r.get("opts"), a=r.get("ans"), shape=shape,
+                           nums=nums, bn=any(r.get(k) for k in BENGALI_FIELDS)))
+        order.append((rel, ids))
     return cfg, quarter, qs, order, sizes
+
+
+# ---------------- new batches: names, folders, files (index phase 2) ----------------
+def slug(chip):
+    return re.sub(r"[^a-z0-9]+", "-", str(chip).lower()).strip("-")
+
+
+def parse_folder(folder):
+    """'botany-11' -> ('botany', 11); None when the name is not <chip>-<class>."""
+    m = FOLDER_NAME.match(folder or "")
+    return (m.group(1), int(m.group(2))) if m else None
+
+
+def parse_block(name):
+    """'b30001-30100' or 'b30001-30100.json' -> (30001, 30100); None when the name is not a block."""
+    m = BATCH_NAME.match(os.path.basename(str(name or "")))
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def block_name(first):
+    return f"b{first}-{first + BATCH_SIZE - 1}"
+
+
+def block_problems(name):
+    b = parse_block(name)
+    if not b:
+        return [f"{name}: not a batch name b<first>-<last>"]
+    if b[0] < FIRST_NEW_ID or (b[0] - FIRST_NEW_ID) % BATCH_SIZE or b[1] != b[0] + BATCH_SIZE - 1:
+        return [f"{name}: a block is {BATCH_SIZE} ids starting at {FIRST_NEW_ID} plus a multiple of {BATCH_SIZE}"]
+    return []
+
+
+def class_tiers(cfg, cls):
+    """The tiers a new batch of class cls belongs to: every tier with a bank file of that class (-<cls>.json)."""
+    return [t["key"] for t in cfg["tiers"] if any(f.endswith(f"-{cls}.json") for f in t.get("files", []))]
+
+
+def batch_files(root, dirs=None):
+    """Published batch files (relative paths with /), in block order."""
+    out = []
+    for d in dirs or BANKS_DIRS:
+        for path in glob.glob(os.path.join(root, d, "*", "b*.json")):
+            out.append(os.path.relpath(path, root).replace(os.sep, "/"))
+    return sorted(out, key=lambda p: (parse_block(p) or (0, 0), p))
+
+
+def load_holding_docs(root, dirs):
+    """(relative path, document) of every holding file; a plain list is read as {"questions": [...]}."""
+    out = []
+    for d in dirs:
+        for path in sorted(glob.glob(os.path.join(root, d, "*.json"))):
+            doc = _json(path)
+            out.append((os.path.relpath(path, root).replace(os.sep, "/"), doc if isinstance(doc, dict) else {"questions": doc}))
+    return out
+
+
+def load_void(root, path=VOID_FILE):
+    """The void ids (dropped, never reused) as a list of entries, or None when there is no void file."""
+    p = os.path.join(root, path)
+    if not os.path.exists(p):
+        return None
+    d = _json(p)
+    return [x if isinstance(x, dict) else {"id": x} for x in (d.get("void", []) if isinstance(d, dict) else d)]
+
+
+def load_review(root, name):
+    """The review file of a batch (review/batches/<name>.json), or None."""
+    p = os.path.join(root, REVIEW_DIR, os.path.basename(name).replace(".json", "") + ".json")
+    return _json(p) if os.path.exists(p) else None
+
+
+def review_problems(review, name):
+    """A published batch needs a review file with reviewer, review_date and result 'pass'."""
+    if review is None:
+        return [f"{name}: published without its review file {REVIEW_DIR}/{name}.json"]
+    out = [f"{name}: review file missing {k}" for k in REVIEW_REQUIRED if not review.get(k)]
+    if review.get("result") and review.get("result") != "pass":
+        out.append(f"{name}: review result is {review.get('result')!r}, not 'pass'")
+    return out
+
+
+def strict_problems(recs, cfg, chip_map, folder, label, options=OPTIONS):
+    """What every new-batch question meets (incoming, holding, published): its folder's class and chip, a tier that
+    offers the chip, the options and a valid answer, topic, its own source and licence, no text-only word."""
+    pf = parse_folder(folder)
+    if not pf:
+        return [f"{label}: folder {folder!r} is not <chip>-<class>, e.g. botany-11"]
+    cslug, cls = pf
+    tiers = class_tiers(cfg, cls)
+    out = [] if tiers else [f"{label}: class {cls} is in no tier"]
+    offered = {slug(c) for t in cfg["tiers"] if t["key"] in tiers for c in t.get("chips", [])}
+    if tiers and cslug not in offered:
+        out.append(f"{label}: chip {cslug!r} is not offered by {', '.join(tiers)}")
+    for r in recs:
+        tag = f"{label} id {r.get('id')}"
+        chip = (chip_map["map"].get(r.get("subject"), {}) or {}).get(r.get("topic"))
+        miss = [k for k in ("topic", "source", "licence") if not r.get(k)] + ([] if chip else ["chip"])
+        if miss:
+            out.append(f"{tag}: missing {', '.join(miss)} (a new batch carries its own source and licence)  | {str(r.get('q'))[:60]}")
+        elif slug(chip) != cslug:
+            out.append(f"{tag}: chip {chip} does not match folder {folder}")
+        if r.get("cls") != cls:
+            out.append(f"{tag}: cls {r.get('cls')!r} does not match folder {folder}")
+        o, a = r.get("opts"), r.get("ans")
+        if not isinstance(o, list) or len(o) != options:
+            out.append(f"{tag}: {len(o) if isinstance(o, list) else 'no'} options (needs {options})  | {str(r.get('q'))[:60]}")
+        elif not isinstance(a, int) or isinstance(a, bool) or not 0 <= a < len(o):
+            out.append(f"{tag}: answer index {a!r} is not 0-{len(o) - 1}")
+        m = TEXT_ONLY.search(str(r.get("q", "")))
+        if m:
+            out.append(f"{tag}: text-only word '{m.group(1)}' (needs a figure the game cannot show)  | {str(r.get('q'))[:60]}")
+    return out
+
+
+def _vid(x):
+    return x.get("id") if isinstance(x, dict) else x
+
+
+def check_new_batches(root, cfg, chip_map, qs, archive, holding_docs, others, void, options=OPTIONS, banks_dirs=None):
+    """Published batches, holding blocks and void ids: block names, no two blocks overlapping, ids inside their block,
+    the strict question rules, a passing review file per published batch, ids unique across holding, and void ids
+    used nowhere (not live, held, archived or in another quarter)."""
+    out, blocks = [], {}
+
+    def claim(name, label):
+        b = parse_block(name)
+        if b is None:
+            return None
+        for (f, l), other in blocks.items():
+            if b[0] <= l and f <= b[1]:
+                out.append(f"{label}: block {b[0]}-{b[1]} overlaps {other}")
+        blocks[b] = label
+        return b
+
+    for rel in batch_files(root, banks_dirs):
+        name = os.path.basename(rel)[:-5]
+        recs = _records(_json(os.path.join(root, rel)))
+        out += block_problems(name)
+        b = claim(name, rel)
+        if b:
+            out += [f"{rel}: id {r.get('id')!r} is outside its block {b[0]}-{b[1]}" for r in recs
+                    if not isinstance(r.get("id"), int) or not b[0] <= r["id"] <= b[1]]
+        out += strict_problems(recs, cfg, chip_map, rel.split("/")[-2], rel, options)
+        out += review_problems(load_review(root, name), name)
+    held = {}
+    for rel, doc in holding_docs:
+        recs = _records(doc)
+        name = os.path.basename(rel)[:-5]
+        if parse_block(name) is None:
+            out.append(f"{rel}: a holding file is a batch block named b<first>-<last>.json")
+        else:
+            out += block_problems(name)
+            b = claim(name, rel)
+            out += [f"{rel}: id {r.get('id')!r} is outside its block {b[0]}-{b[1]}" for r in recs
+                    if not isinstance(r.get("id"), int) or not b[0] <= r["id"] <= b[1]]
+            out += strict_problems(recs, cfg, chip_map, doc.get("folder"), rel, options)
+        for r in recs:
+            if r.get("id") in held:
+                out.append(f"id {r.get('id')} is held twice: {held[r.get('id')]} and {rel}")
+            held.setdefault(r.get("id"), rel)
+    if void is not None:
+        live = {q["id"]: q["file"] for q in qs}
+        where = dict(live)
+        where.update({x["id"]: f"archive {x['file']}" for x in archive})
+        where.update({x["id"]: x["file"] for x in others})
+        where.update({i: f"holding {p}" for i, p in held.items()})
+        seen = set()
+        for x in void:
+            i = _vid(x)
+            if not isinstance(i, int) or isinstance(i, bool) or i < FIRST_NEW_ID:
+                out.append(f"void id {i!r}: void ids are integers from {FIRST_NEW_ID}")
+            elif i in seen:
+                out.append(f"void id {i} is listed twice")
+            elif i in where:
+                out.append(f"void id {i} is reused: {where[i]}")
+            seen.add(i)
+    return out
+
+
+def check_incoming_batch(path, root, cfg, chip_map, qs, archive, holding, holding_docs, others, void, max_similar,
+                         exempt=(), options=OPTIONS, banks_dirs=None):
+    """A new batch on its way into holding or banks (tools/new_batch.py): a holding-format file {"batch", "folder",
+    "questions"}. 1 to BATCH_SIZE questions with integer ids inside its own block, a block that overlaps no other
+    held or published block, ids used nowhere else (live, archive, other holding, other quarters, void), the strict
+    question rules, and no repeat or group over the limit with the bank, the archive and holding. The held copy of
+    the same batch (same name) is the batch itself, not a reuse."""
+    doc = _json(path)
+    doc = doc if isinstance(doc, dict) else {"questions": doc}
+    recs = _records(doc)
+    name = str(doc.get("batch") or os.path.basename(path)).replace(".json", "")
+    out = block_problems(name)
+    if not 1 <= len(recs) <= BATCH_SIZE:
+        out.append(f"incoming batch {name}: {len(recs)} questions (1 to {BATCH_SIZE})")
+    b = parse_block(name)
+    ids = [r.get("id") for r in recs]
+    for i in ids:
+        if not isinstance(i, int) or isinstance(i, bool) or (b and not b[0] <= i <= b[1]):
+            out.append(f"incoming id {i!r} is not an integer inside block {name}")
+    out += [f"incoming id {i} is used twice in the batch" for i in sorted({i for i in ids if ids.count(i) > 1}, key=str)]
+    if b:
+        for rel in batch_files(root, banks_dirs):
+            o = parse_block(rel)
+            if o and b[0] <= o[1] and o[0] <= b[1]:
+                out.append(f"incoming batch {name} overlaps published {rel}")
+        for rel, _ in holding_docs:
+            o = parse_block(rel)
+            if o and os.path.basename(rel)[:-5] != name and b[0] <= o[1] and o[0] <= b[1]:
+                out.append(f"incoming batch {name} overlaps held {rel}")
+    same = {rel for rel, _ in holding_docs if os.path.basename(rel)[:-5] == name}
+    hold_other = [x for x in holding if x["file"].replace(os.sep, "/") not in same]
+    used = {q["id"]: q["file"] for q in qs}
+    used.update({x["id"]: f"archive {x['file']}" for x in archive})
+    used.update({x["id"]: f"holding {x['file']}" for x in hold_other})
+    used.update({x["id"]: x["file"] for x in others})
+    used.update({_vid(x): "void" for x in (void or [])})
+    out += [f"incoming id {i} is already used ({used[i]})" for i in ids if i in used]
+    out += strict_problems(recs, cfg, chip_map, doc.get("folder"), "incoming", options)
+    side = [dict(id=r.get("id"), q=r.get("q", ""), file=os.path.basename(path), tier="incoming",
+                 shape=similar_key(str(r.get("q", "")))[0], nums=similar_key(str(r.get("q", "")))[1]) for r in recs]
+    sim, _, _, _ = check_similar_records(qs, archive, hold_other + side, max_similar, exempt)
+    out += [p for p in sim if "incoming id" in p]
+    arch = {(x["shape"], x["nums"]): x for x in archive}
+    out += [f"incoming id {x['id']} repeats archived id {arch[(x['shape'], x['nums'])]['id']} with identical numbers"
+            for x in side if (x["shape"], x["nums"]) in arch]
+    return out, len(recs), name
+
+
+def batch_flags(qs, recs):
+    """Ids of new questions in a wording flag (NEAR_SUBJECT, >= NEAR words shared) with the bank or each other: a
+    person reviews every one of them before the batch is published."""
+    side = [dict(id=r.get("id"), subject=r.get("subject"), q=r.get("q"), shape=similar_key(str(r.get("q", "")))[0]) for r in recs]
+    new = {x["id"] for x in side}
+    return sorted({q["id"] for p in flag_wording(qs + side, NEAR_SUBJECT, NEAR) for q in p if q["id"] in new})
 
 
 def load_side(root, dirs):
@@ -553,7 +825,7 @@ def check_tier_sizes(cfg, qs, min_tier, min_chip):
     for t in cfg["tiers"]:
         if t.get("hidden") and not t.get("files"):
             continue
-        tq = [q for f in t.get("files", []) for q in file_q.get(f, [])]
+        tq = [q for f in t.get("files", []) for q in file_q.get(f, [])] + [q for q in qs if t["key"] in q.get("tiers", ())]
         per = {c: sum(1 for q in tq if q["chip"] == c) for c in t.get("chips", [])}
         counts.append((t["name"], len(tq), per))
         if len(tq) < min_tier:
@@ -568,10 +840,11 @@ def check_shipped_size(cfg, sizes):
     return total, ([f"{total:,} bytes shipped for the active quarter (max {limit:,})"] if limit and total > limit else [])
 
 
-def check_incoming_records(path, qs, archive, holding, others, max_similar, exempt=()):
-    """New id-based questions: new integer ids above every id ever used, and no repeat / group over the limit."""
+def check_incoming_records(path, qs, archive, holding, others, max_similar, exempt=(), void=()):
+    """New id-based questions: new integer ids above every id ever used (void ids included), and no repeat / group
+    over the limit."""
     new = _records(_json(path))
-    used = [q["id"] for q in qs] + [x["id"] for x in archive + holding + others]
+    used = [q["id"] for q in qs] + [x["id"] for x in archive + holding + others] + [_vid(x) for x in void or ()]
     top = max([i for i in used if isinstance(i, int)], default=0)
     problems = [f"incoming id {r.get('id')!r}: new ids must be integers above {top} (the highest id ever used)"
                 for r in new if not isinstance(r.get("id"), int) or r["id"] <= top]
@@ -596,6 +869,15 @@ def main_records(a):
     counts, size_problems = check_tier_sizes(cfg, qs, a.min_per_tier, a.min_per_chip)
     for name, n, per in counts:
         print(f"  {name}: {n:,}  (" + ", ".join(f"{c} {k:,}" for c, k in per.items()) + ")")
+    banks_dirs = cfg.get("banksDirs", BANKS_DIRS)
+    new_files = batch_files(root, banks_dirs)
+    holding_docs = load_holding_docs(root, a.holding_dirs or HOLDING_DIRS)
+    void = load_void(root, cfg.get("voidFile", VOID_FILE))
+    new_present = bool(new_files or holding_docs or void is not None or a.incoming_batch)
+    if new_present:
+        print(f"  new batches: {len(new_files)} published ({sum(1 for q in qs if q['file'] in new_files):,} live), "
+              f"holding {len(holding)} in {len(holding_docs)} file{'s' * (len(holding_docs) != 1)}, "
+              f"void ids {len(void or [])}")
     total, ship = check_shipped_size(cfg, sizes)
     print(f"  shipped for {quarter}: {total:,} bytes in {len(sizes)} files")
     reviewed, reviewed_file = load_reviewed(root, cfg, quarter)
@@ -618,8 +900,19 @@ def main_records(a):
         ("shipped size of the active quarter", ship, ""),
     ]
     if a.incoming:
-        p, n = check_incoming_records(a.incoming, qs, archive, holding, others, a.max_similar, exempt)
+        p, n = check_incoming_records(a.incoming, qs, archive, holding, others, a.max_similar, exempt, void)
         results.append((f"incoming {os.path.basename(a.incoming)} ({n} questions)", p, ""))
+    chip_map = _json(os.path.join(root, cfg["chipMap"])) if new_present else None
+    if new_present:
+        results.append((f"new batches ({', '.join(banks_dirs)}, holding, void): blocks of {BATCH_SIZE} from {FIRST_NEW_ID}, "
+                        "folder class and chip, own source and licence, no text-only word, a passing review file, "
+                        "void ids never reused",
+                        check_new_batches(root, cfg, chip_map, qs, archive, holding_docs, others, void, a.options, banks_dirs), ""))
+    if a.incoming_batch:
+        p, n, name = check_incoming_batch(a.incoming_batch, root, cfg, chip_map, qs, archive, holding, holding_docs, others,
+                                          void, a.max_similar, exempt, a.options, banks_dirs)
+        results.append((f"incoming batch {name} ({n} questions): new ids in its block, used nowhere, strict question rules, "
+                        f"no repeat, no group over {a.max_similar}", p, ""))
     failed = 0
     for title, problems, extra in results:
         print(f"{'FAIL' if problems else 'PASS'}  {title}: {len(problems)} problem{'s' * (len(problems) != 1)}" + (f"; {extra}" if extra else ""))
@@ -649,6 +942,10 @@ def main_records(a):
           + ", ".join(f"{k} {v}" for k, v in sorted(per.items())) + ")")
     for q in txt[:a.show_flags]:
         print(f"      ? {wid(q)}  | {flat(q['q'], 110)}")
+    if a.incoming_batch:
+        flagged = batch_flags(qs, _records(_json(a.incoming_batch)))
+        print(f"FLAG  incoming batch wording ({NEAR_SUBJECT}, >= {NEAR:.0%} words shared): {len(flagged)} questions to review"
+              + (": ids " + ", ".join(map(str, flagged)) if flagged else ""))
     print("ALL BANK RULES PASS" if not failed else f"{failed} RULE(S) BROKEN")
     return 1 if failed else 0
 
@@ -669,6 +966,8 @@ def main(argv=None):
     ap.add_argument("--min-per-chip", type=int, default=MIN_PER_CHIP)
     ap.add_argument("--options", type=int, default=OPTIONS)
     ap.add_argument("--incoming", default=None, help="a file of new id-based questions to check")
+    ap.add_argument("--incoming-batch", default=None,
+                    help="a new batch in holding format {batch, folder, questions} (tools/new_batch.py): strict checks")
     ap.add_argument("--list-removals", action="store_true", help="print every id a cleanup would remove")
     ap.add_argument("--show", type=int, default=SHOW, help=f"problems listed per rule (default {SHOW})")
     ap.add_argument("--show-flags", type=int, default=10, help="examples shown per flag")

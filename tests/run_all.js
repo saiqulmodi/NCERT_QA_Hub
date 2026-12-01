@@ -5,6 +5,7 @@ const SUITES = [
   ["node", ["drift.test.js"]], ["node", ["unlock.test.js"]], ["node", ["loader.test.js"]],
   ["python", ["gate.test.py"]], ["python", ["archive.test.py"]], ["python", ["fetched_files.test.py"]],
   ["python", ["index.test.py"]],
+  ["python", ["batch.test.py"]],
 ];
 let bad = 0, ok = 0, fail = 0;
 for (const [cmd, args] of SUITES) {

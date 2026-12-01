@@ -152,7 +152,7 @@ Risks to existing players:
 4. **Two quirks of `similar_key()` are frozen on purpose:**
    - a superscript digit joins the number before it (`10⁻⁵` becomes one token);
    - capital letters are ignored.
-5. **Generated questions can have wording slips.** The NEET checker flags 1,285 wording pairs and 13 "figure/diagram" questions for review.
+5. **Generated questions can have wording slips.** The NEET checker flags 1,270 wording pairs and 13 "figure/diagram" questions for review.
 6. **Bengali is 0% for NEET** (4,280 of 4,280 questions missing). For BridgeWorks, Bengali covers the interface texts only, not the questions **[D7]**.
 7. **MBBS needs a named, medically qualified reviewer**, with `reviewer` and `review_date` on every question.
 8. **The "no repeat in 10" list (`RECENT`) is per tab and is not saved.** It survives leaving and re-entering a class, but not a page reload.

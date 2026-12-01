@@ -1,0 +1,259 @@
+{
+ "quarter": "q1",
+ "note": "groups that similar_key() flags but the owner reviewed as distinct questions (release 3b). tools/check_bank.py exempts a group from the similar limit and the identical-numbers rule only while its live ids are exactly the listed set; never the archive-repeat check",
+ "groups": [
+  {
+   "group": "q1-g0038",
+   "ids": [
+    7348,
+    16514
+   ],
+   "class": "b",
+   "reason": "the stems differ only in capitals; the statements are in the options, and the option sets and answers differ",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0039",
+   "ids": [
+    7365,
+    16508
+   ],
+   "class": "b",
+   "reason": "the stems differ only in capitals; the statements are in the options, and the option sets and answers differ",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0059",
+   "ids": [
+    7850,
+    7854,
+    7858
+   ],
+   "class": "b",
+   "reason": "different mole amounts and answers (6+3: exact ratio, 6 mol; 2+5: H2 limiting, 2 mol; 6+2: O2 limiting, 4 mol); the scaled repeat 7886 was archived 2026-12-01",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0061",
+   "ids": [
+    8033,
+    8043,
+    8046,
+    8051,
+    8053,
+    8055,
+    8058,
+    8061,
+    8064,
+    8070
+   ],
+   "class": "b",
+   "reason": "ten different elements (Z = 101-118) with ten different temporary names",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0102",
+   "ids": [
+    11290,
+    19575
+   ],
+   "class": "b",
+   "reason": "the stems differ only in capitals; the statements are in the options, and the option sets and answers differ",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0112",
+   "ids": [
+    11498,
+    19832
+   ],
+   "class": "b",
+   "reason": "the stems differ only in capitals; the statements are in the options, and the option sets and answers differ",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0142",
+   "ids": [
+    12540,
+    20891
+   ],
+   "class": "b",
+   "reason": "the stems differ only in capitals; the statements are in the options, and the option sets and answers differ",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0143",
+   "ids": [
+    12625,
+    12631,
+    12652
+   ],
+   "class": "b",
+   "reason": "different groups (17, 15, 16) with different answers (bromine, arsenic, oxygen)",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0144",
+   "ids": [
+    12959,
+    21167
+   ],
+   "class": "b",
+   "reason": "the stems differ only in capitals; the statements are in the options, and the option sets and answers differ",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0145",
+   "ids": [
+    13274,
+    21387
+   ],
+   "class": "b",
+   "reason": "the stems differ only in capitals; the statements are in the options, and the option sets and answers differ",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0146",
+   "ids": [
+    13280,
+    21385
+   ],
+   "class": "b",
+   "reason": "the stems differ only in capitals; the statements are in the options, and the option sets and answers differ",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0147",
+   "ids": [
+    13620,
+    13660,
+    13686,
+    13726
+   ],
+   "class": "b",
+   "reason": "different crosses (II × ii, Ii × Ii, Ii × ii, II × Ii) that similar_key() merges by ignoring capitals; the scaled repeats 13696 and 13724 were archived 2026-12-01",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0148",
+   "ids": [
+    13624,
+    13650,
+    13698
+   ],
+   "class": "b",
+   "reason": "three different crosses (AA × Aa, Aa × Aa, AA × aa) merged by similar_key() ignoring capitals; different answers",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0149",
+   "ids": [
+    13632,
+    13700,
+    13722
+   ],
+   "class": "b",
+   "reason": "three different crosses (Rr × rr, Rr × Rr, RR × rr) merged by similar_key() ignoring capitals; different answers",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0150",
+   "ids": [
+    13634,
+    13706
+   ],
+   "class": "b",
+   "reason": "different crosses (Tt × tt, Tt × Tt) merged by similar_key() ignoring capitals; answers 1/2 and 3/4",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0151",
+   "ids": [
+    13642,
+    13676,
+    13714
+   ],
+   "class": "b",
+   "reason": "three different crosses (Ii × ii, II × Ii, Ii × Ii) merged by similar_key() ignoring capitals; different answers",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0153",
+   "ids": [
+    13668,
+    13672,
+    13720
+   ],
+   "class": "b",
+   "reason": "three different crosses (TT × Tt, Tt × tt, Tt × Tt) merged by similar_key() ignoring capitals; answers 0, 40, 20",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0234",
+   "ids": [
+    18616,
+    18620,
+    18629
+   ],
+   "class": "b",
+   "reason": "three different lung volumes (expiratory reserve, inspiratory reserve, residual)",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0267",
+   "ids": [
+    20462,
+    20477,
+    20484
+   ],
+   "class": "b",
+   "reason": "three different truth tables (NOR, AND, XNOR)",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0276",
+   "ids": [
+    21682,
+    21692,
+    21700
+   ],
+   "class": "b",
+   "reason": "three different crosses (TT × tt, Tt × Tt, Tt × tt) merged by similar_key() ignoring capitals; ratios 1:0, 3:1, 1:1",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  },
+  {
+   "group": "q1-g0329",
+   "ids": [
+    24905,
+    24909,
+    24911,
+    24919,
+    24925
+   ],
+   "class": "b",
+   "reason": "five different configurations (Cr, Mn, Cu, Ni, Fe)",
+   "reviewer": "Saiqul (owner)",
+   "review_date": "2026-12-01"
+  }
+ ]
+}

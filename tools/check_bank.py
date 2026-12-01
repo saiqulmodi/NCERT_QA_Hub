@@ -252,6 +252,14 @@ BENGALI_FIELDS = ("bn", "q_bn")       # a question has Bengali when one of these
 REQUIRED = ("topic", "chip", "tier", "source", "licence")
 MBBS_TIER, MBBS_REQUIRED = "mbbs", ("reviewer", "review_date")
 EXCLUDED = "mappings/neet-excluded-{quarter}.json"   # archived ids: skipped for live counts, still "used" (game config "excluded" overrides)
+# Reviewed-distinct allow-list (release 3b, 01-Dec-2026): groups that similar_key() flags but a person reviewed as
+# distinct questions. A group is exempt from the similar limit and the identical-numbers rule only while its live ids
+# are exactly a listed set (a new, held or incoming question in the same shape ends the exemption). It is never
+# trusted silently: every run prints how many questions it exempts, and an id that is not live, an id in two groups,
+# a group of more than one similar shape, or a group without reason, reviewer or review_date fails the gate. The
+# archive-repeat check is never exempted. Game config "reviewedDistinct" overrides the path.
+REVIEWED = "review/neet-reviewed-distinct-{quarter}.json"
+REVIEWED_REQUIRED = ("reason", "reviewer", "review_date")
 
 
 def _json(path):
@@ -272,6 +280,57 @@ def load_excluded(root, cfg, quarter):
         return set(), None
     d = _json(path)
     return set(d.get("ids", []) if isinstance(d, dict) else d), os.path.relpath(path, root)
+
+
+def load_reviewed(root, cfg, quarter):
+    """The reviewed-distinct groups of a quarter and the file's path, or ([], None) when there is no such file."""
+    path = os.path.join(root, cfg.get("reviewedDistinct", REVIEWED).replace("{quarter}", quarter))
+    if not os.path.exists(path):
+        return [], None
+    d = _json(path)
+    return (d.get("groups", []) if isinstance(d, dict) else d), os.path.relpath(path, root)
+
+
+def check_reviewed(groups, qs, holding, excluded=()):
+    """The allow-list against the live bank. Returns (problems, exempt shapes, exempt question count). A listed group
+    is exempt only when it is valid, its ids are one similar shape, the live questions of that shape are exactly its
+    ids and no holding question has that shape."""
+    live = {q["id"]: q for q in qs}
+    by_shape, held = defaultdict(set), {x["shape"] for x in holding}
+    for q in qs:
+        by_shape[q["shape"]].add(q["id"])
+    problems, exempt, count, owner = [], set(), 0, {}
+    for k, g in enumerate(groups):
+        if not isinstance(g, dict):
+            problems.append(f"allow-listed entry #{k + 1} is not a group record")
+            continue
+        name, ids, bad = g.get("group") or f"#{k + 1}", g.get("ids"), False
+        miss = [f for f in REVIEWED_REQUIRED if not g.get(f)]
+        if miss:
+            problems.append(f"allow-listed group {name}: missing {', '.join(miss)}")
+            bad = True
+        if not isinstance(ids, list) or len(ids) < 2 or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
+            problems.append(f"allow-listed group {name}: ids must be a list of 2 or more integer ids")
+            continue
+        for i in ids:
+            if i in owner:
+                problems.append(f"allow-listed id {i} is in two groups: {owner[i]} and {name}")
+                bad = True
+            owner.setdefault(i, name)
+            if i not in live:
+                problems.append(f"allow-listed id {i} ({name}) is not live: {'excluded (archived)' if i in excluded else 'in no bank file'}")
+                bad = True
+        shapes = {live[i]["shape"] for i in ids if i in live}
+        if len(shapes) > 1:
+            problems.append(f"allow-listed group {name}: ids are not one similar shape ({len(shapes)} shapes)")
+            bad = True
+        if bad or not shapes:
+            continue
+        shape = shapes.pop()
+        if by_shape[shape] == set(ids) and shape not in held:
+            exempt.add(shape)
+            count += len(ids)
+    return problems, exempt, count
 
 
 def load_records(root, game_file, quarter=None, exclude=True):
@@ -414,11 +473,13 @@ def check_fields(qs, cfg):
     return out
 
 
-def check_similar_records(qs, archive, holding, max_similar):
+def check_similar_records(qs, archive, holding, max_similar, exempt=()):
     """At most max_similar similar questions per group across the bank and holding (holding goes live later), never
     two with identical numbers, and no live question repeating an archived one. Returns (problems, groups over the
     limit, groups with identical numbers, ids a cleanup would remove: per group the first questions in id order
-    are kept, up to max_similar with different numbers)."""
+    are kept, up to max_similar with different numbers). Shapes in `exempt` (check_reviewed) skip the limit and the
+    identical-numbers rule and add nothing to the removals, unless a holding or incoming question has that shape;
+    the archive-repeat check is never exempted."""
     groups = defaultdict(list)
     for q in qs:
         groups[q["shape"]].append(q)
@@ -431,6 +492,8 @@ def check_similar_records(qs, archive, holding, max_similar):
     for shape in sorted(set(groups) | set(hold)):
         g = sorted(groups.get(shape, []), key=lambda q: (q["id"] if isinstance(q["id"], int) else 0))
         h = [dict(x, side=True, tier=x.get("tier") or "holding") for x in hold.get(shape, [])]
+        if shape in exempt and not h:
+            continue
         n = len(g) + len(h)
         if n > max_similar:
             over += 1
@@ -505,7 +568,7 @@ def check_shipped_size(cfg, sizes):
     return total, ([f"{total:,} bytes shipped for the active quarter (max {limit:,})"] if limit and total > limit else [])
 
 
-def check_incoming_records(path, qs, archive, holding, others, max_similar):
+def check_incoming_records(path, qs, archive, holding, others, max_similar, exempt=()):
     """New id-based questions: new integer ids above every id ever used, and no repeat / group over the limit."""
     new = _records(_json(path))
     used = [q["id"] for q in qs] + [x["id"] for x in archive + holding + others]
@@ -514,7 +577,7 @@ def check_incoming_records(path, qs, archive, holding, others, max_similar):
                 for r in new if not isinstance(r.get("id"), int) or r["id"] <= top]
     side = [dict(id=r.get("id"), q=r.get("q", ""), file=os.path.basename(path), tier="incoming",
                  shape=similar_key(str(r.get("q", "")))[0], nums=similar_key(str(r.get("q", "")))[1]) for r in new]
-    sim, _, _, _ = check_similar_records(qs, archive, holding + side, max_similar)
+    sim, _, _, _ = check_similar_records(qs, archive, holding + side, max_similar, exempt)
     problems += [p for p in sim if "incoming id" in p]
     arch = {(x["shape"], x["nums"]): x for x in archive}
     problems += [f"incoming id {x['id']} repeats archived id {arch[(x['shape'], x['nums'])]['id']} with identical numbers"
@@ -535,7 +598,12 @@ def main_records(a):
         print(f"  {name}: {n:,}  (" + ", ".join(f"{c} {k:,}" for c, k in per.items()) + ")")
     total, ship = check_shipped_size(cfg, sizes)
     print(f"  shipped for {quarter}: {total:,} bytes in {len(sizes)} files")
-    sim, over, repeats, remove = check_similar_records(qs, archive, holding, a.max_similar)
+    reviewed, reviewed_file = load_reviewed(root, cfg, quarter)
+    allow, exempt, n_exempt = check_reviewed(reviewed, qs, holding, cfg["_excluded"])
+    reviewed_file = reviewed_file or cfg.get("reviewedDistinct", REVIEWED).replace("{quarter}", quarter)
+    print(f"EXEMPT  {n_exempt:,} question{'s' * (n_exempt != 1)} in {len(exempt)} group{'s' * (len(exempt) != 1)} "
+          f"reviewed as distinct ({reviewed_file}" + (f", {len(reviewed)} listed)" if reviewed else ", no allow-list)"))
+    sim, over, repeats, remove = check_similar_records(qs, archive, holding, a.max_similar, exempt)
     sim.sort(key=lambda p: not p.startswith("identical"))        # identical numbers first, then groups over the limit
     results = [
         ("ids: unique integers, files in ascending id order, never reused (archive, holding, other quarters)",
@@ -544,11 +612,13 @@ def main_records(a):
         (f"required fields {', '.join(REQUIRED)}; reviewer and review_date for MBBS", check_fields(qs, cfg), ""),
         (f"similar: at most {a.max_similar} per group (bank + holding), never identical numbers, no repeat of the archive", sim,
          f"{over} groups over the limit, {repeats} groups with identical numbers, {len(remove):,} questions a cleanup would remove"),
+        (f"allow-list {reviewed_file}: ids live, each in one group, one similar shape per group, reason, reviewer and review_date",
+         allow, ""),
         (f"sizes: at least {a.min_per_tier} per tier and {a.min_per_chip} per chip", size_problems, ""),
         ("shipped size of the active quarter", ship, ""),
     ]
     if a.incoming:
-        p, n = check_incoming_records(a.incoming, qs, archive, holding, others, a.max_similar)
+        p, n = check_incoming_records(a.incoming, qs, archive, holding, others, a.max_similar, exempt)
         results.append((f"incoming {os.path.basename(a.incoming)} ({n} questions)", p, ""))
     failed = 0
     for title, problems, extra in results:

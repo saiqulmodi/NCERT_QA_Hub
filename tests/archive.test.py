@@ -1,9 +1,12 @@
-"""Checks the Phase 1b duplicate archive and the exclusion list: python tests/archive.test.py
+"""Checks the duplicate archives and the exclusion list: python tests/archive.test.py
 
-- the archive holds each archived question exactly as it is in the bank (plus group, kept, removed_on, eligible_after);
-- the exclusion list is exactly the archived ids; the checker's live pool is the bank minus exactly those ids;
-- every archived question has its kept twins live, with the same stem (capitals kept) and the same options;
-- the duplicate groups left are exactly the review list's groups;
+- each archive holds each archived question exactly as it is in the bank (plus group, kept, removed_on, eligible_after):
+  Phase 1b (removed-2026-11-29.json, 2,116) and the owner's release 3b repeats (removed-2026-12-01.json, 5);
+- the exclusion list is the Phase 1b ids, then the 3b ids appended; the checker's live pool is the bank minus exactly those;
+- every Phase 1b question keeps a live twin with the same stem (capitals kept) and the same options; a twin archived
+  later (13696, release 3b) is itself archived next to a live twin; every 3b question's kept twin is live, lower, same group;
+- the groups still flagged are exactly the allow-list's groups, each inside one review-list group; with the allow-list
+  the rule removes nothing more;
 - an archived id cannot be reused, and a repeat of an archived question is caught (fixtures and the real hub);
 - tools/archive_duplicates.py never overwrites. Temporary files go to a temp folder; the hub is never written to.
 """
@@ -30,8 +33,12 @@ def run(mod, *argv):
 
 J = lambda *p: json.load(open(os.path.join(HERE, *p), encoding="utf-8"))
 arch = J("archive", "neet", "removed-2026-11-29.json")
+arch3b = J("archive", "neet", "removed-2026-12-01.json")
 excl = J("mappings", "neet-excluded-q1.json")
 review = J("review", "neet-same-stem-q1.json")
+allowed = J("review", "neet-reviewed-distinct-q1.json")
+OWNER_3B = {28645: (13746, "q1-g0154"), 7886: (7850, "q1-g0059"), 13696: (13686, "q1-g0147"), 13724: (13660, "q1-g0147"),
+            13708: (13656, "q1-g0152")}                                     # owner's decision, 01-Dec-2026 (release 3b)
 bank = {r["id"]: r for f in J("games", "ecossynthetica.json")["tiers"][2]["files"] for r in J("batches", "q1", f)}
 EXTRA = {"group", "kept", "removed_on", "eligible_after"}
 
@@ -41,12 +48,27 @@ check(arch["removed_on"] == "2026-11-29" and arch["eligible_after"] == "2027-05-
 check(all(x["removed_on"] == "2026-11-29" and x["eligible_after"] == "2027-05-29" for x in qs), "every archived question carries both dates")
 check(all({k: v for k, v in x.items() if k not in EXTRA} == bank[x["id"]] for x in qs), f"all {len(qs):,} archived questions are exactly as in the bank (id, cls, subject, topic, q, opts, ans, why)")
 check(len({x["id"] for x in qs}) == len(qs), "no question archived twice")
-check(sorted(x["id"] for x in qs) == excl["ids"] and len(excl["ids"]) == 2116, f"exclusion list = the {len(excl['ids']):,} archived ids, sorted")
+q3 = arch3b["questions"]
+check(arch3b["removed_on"] == "2026-12-01" and arch3b["eligible_after"] == "2027-05-29" and arch3b.get("reviewer") == "Saiqul (owner)",
+      "3b archive: removed_on 2026-12-01, eligible_after 2027-05-29, reviewer Saiqul (owner)")
+check(all(x["removed_on"] == "2026-12-01" and x["eligible_after"] == "2027-05-29" for x in q3), "every 3b question carries both dates")
+check(all({k: v for k, v in x.items() if k not in EXTRA} == bank[x["id"]] for x in q3), f"all {len(q3)} 3b questions are exactly as in the bank")
+check({x["id"]: (x["kept"], x["group"]) for x in q3} == {i: ([k], g) for i, (k, g) in OWNER_3B.items()},
+      "3b archive = exactly the owner's 5 repeats, each with its kept twin and review group")
+check(not {x["id"] for x in qs} & {x["id"] for x in q3}, "no question archived twice across the two archives")
+check(excl["ids"] == sorted(x["id"] for x in qs) + [x["id"] for x in q3] and len(excl["ids"]) == len(set(excl["ids"])) == 2121,
+      f"exclusion list = the 2,116 Phase 1b ids, then the 5 3b ids appended ({len(excl['ids']):,}, no id twice)")
 
 # kept twins
 ex = set(excl["ids"])
-ok_twins = all(len(x["kept"]) in (1, 2) and all(k in bank and k not in ex for k in x["kept"]) for x in qs)
-check(ok_twins, "every archived question names 1-2 kept ids, all live")
+later = {x["id"]: x for x in q3}
+ok_twins = all(len(x["kept"]) in (1, 2) and all(k in bank for k in x["kept"]) and any(k not in ex for k in x["kept"])
+               and all(k not in ex or (k in later and later[k]["kept"][0] not in ex) for k in x["kept"]) for x in qs)
+check(ok_twins, "every Phase 1b question names 1-2 kept ids, at least one live; a kept id not live was archived in 3b next to a live twin")
+check([x["id"] for x in qs if any(k in ex for k in x["kept"])] == [13718], "only 13718 lost a kept twin (13696, archived in 3b); its twin 13686 is live")
+ok3 = all(k not in ex and k < x["id"] and C.similar_key(bank[k]["q"])[0] == C.similar_key(x["q"])[0]
+          and any({x["id"], k} <= set(g["ids"]) for g in review["groups"]) for x in q3 for k in x["kept"])
+check(ok3, "every 3b question's kept twin is live, lower, the same similar shape, and in the same review-list group")
 same = all(A.stem_case(bank[k]["q"]) == A.stem_case(x["q"]) and A.opts_shape(bank[k]["opts"]) == A.opts_shape(x["opts"]) for x in qs for k in x["kept"])
 check(same, "every kept twin has the same stem (capitals kept) and the same options once numbers are replaced (bucket A)")
 kept_nums = all(len({C.similar_key(bank[k]["q"])[1] for k in x["kept"]}) == len(x["kept"]) for x in qs)
@@ -62,17 +84,27 @@ check({q["id"] for q in live} == set(bank) - ex and len(live) == len(bank) - len
 _, _, full, _, _ = C.load_records(HERE, C.GAME_FILE, exclude=False)
 check(len(full) == 6396, "without the exclusion list the checker still sees all 6,396 (bank files unchanged)")
 code, out = run(C)
-check("4,280 live questions" in out and "PASS  ids" in out and "PASS  sizes" in out, "real q1 after archiving: 4,280 live, ids and sizes pass")
+check(code == 0 and "4,275 live questions" in out and "PASS  ids" in out and "PASS  sizes" in out and "ALL BANK RULES PASS" in out,
+      "real q1 after both archives: 4,275 live, every rule passes")
 check("repeats archived" not in out, "no kept twin is flagged as repeating its own archived copy")
 
-# remaining groups = review list
-sim, over, rep, remove = C.check_similar_records(live, C.load_side(HERE, C.ARCHIVE_DIRS), [], 2)
+# remaining groups = allow-list, each inside one review-list group
+side = C.load_side(HERE, C.ARCHIVE_DIRS)
+sim, over, rep, remove = C.check_similar_records(live, side, [], 2)
 groups = defaultdict(list)
 for q in live:
     groups[q["shape"]].append(q["id"])
 left = {tuple(sorted(g)) for g in groups.values() if len(g) > 2 or len({next(q["nums"] for q in live if q["id"] == i) for i in g}) < len(g)}
-check(left == {tuple(sorted(g["ids"])) for g in review["groups"]}, f"the {len(left)} duplicate groups left are exactly the {len(review['groups'])} review-list groups")
-check(len(remove) == 38 and all(g["note"] for g in review["groups"]), "38 the rule would still remove, all in reviewed groups with a note")
+listed = {tuple(g["ids"]) for g in allowed["groups"]}
+check(left == listed and len(left) == 21, f"the {len(left)} groups still flagged are exactly the {len(listed)} allow-listed groups")
+check(all(any(set(g["ids"]) <= set(r["ids"]) for r in review["groups"]) for g in allowed["groups"]), "every allow-listed group lies inside one review-list group")
+check(len(remove) == 33, f"without the allow-list the rule would still remove {len(remove)} (all in allow-listed groups)")
+problems, exempt, n = C.check_reviewed(allowed["groups"], live, [], ex)
+sim2, over2, rep2, remove2 = C.check_similar_records(live, side, [], 2, exempt)
+check(not problems and n == 64 and len(exempt) == 21 and not sim2 and not remove2,
+      "with the allow-list: 64 questions in 21 groups exempt, no similar problem, nothing to remove")
+check(all(g["reviewer"] == "Saiqul (owner)" and g["review_date"] == "2026-12-01" and g["reason"] for g in allowed["groups"]),
+      "every allow-listed group: reviewer Saiqul (owner), review_date 2026-12-01, a reason")
 
 # fixtures: reuse and repeats
 TMP = tempfile.mkdtemp(prefix="hubarch-")

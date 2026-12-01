@@ -1,8 +1,9 @@
 """Checks the hub's id-based gate in tools/check_bank.py: python tests/gate.test.py
 
 Small fixture hubs (in a temp folder, deleted at the end) fail each check and pass once fixed, including an id reused
-from the archive. Then the real q1 bank gives the numbers after the Phase 1b archive (4,280 live, 38 a cleanup would
-still remove, all in the review list) and the checker leaves the hub untouched. The hub itself is never written to.
+from the archive, and every way the reviewed-distinct allow-list can fail. Then the real q1 bank gives the numbers after
+the Phase 1b and release 3b archives (4,275 live, 64 questions in 21 reviewed groups exempt, all rules pass) and the
+checker leaves the hub untouched. The hub itself is never written to.
 """
 import contextlib, copy, io, json, os, shutil, subprocess, sys, tempfile
 
@@ -127,6 +128,45 @@ try:
     out = case("cleanup count", lambda f: f["batches/q1/b.json"].extend([rec(19 + k, text=sim(5 * (k + 1))) for k in range(5)]), True,
                "3 questions a cleanup would remove")
     check("would remove 3 of 15" in out, "cleanup keeps the 2 lowest ids of a group of 5 and removes 3")
+    # reviewed-distinct allow-list (release 3b)
+    AL = "review/neet-reviewed-distinct-q1.json"
+    three = lambda f: f["batches/q1/b.json"].extend([rec(19, text=sim(5)), rec(20, text=sim(20)), rec(21, text=sim(45))])
+    grp = lambda name, ids, **kw: dict(dict(group=name, ids=ids, reason="distinct", reviewer="Owner", review_date="2026-12-01"), **kw)
+    def listed(*groups, extra=None):
+        def m(f):
+            three(f)
+            f[AL] = {"quarter": "q1", "groups": list(groups)}
+            if extra:
+                extra(f)
+        return m
+    out = case("no allow-list file", lambda f: None, False, "EXEMPT  0 questions in 0 groups")
+    out = case("allow-listed group of 3 (exact live ids)", listed(grp("g1", [19, 20, 21])), False, "EXEMPT  3 questions in 1 group ")
+    check("0 questions a cleanup would remove" in out and "would remove 0 of" in out, "allow-list: exempted ids are not counted as 'would remove'")
+    case("allow-listed identical numbers", lambda f: (f["batches/q1/b.json"].extend([rec(19, text=sim(5)), rec(20, text=sim(5) + "?")]),
+         f.update({AL: {"groups": [grp("g1", [19, 20])]}})), False, "EXEMPT  2 questions in 1 group ")
+    out = case("allow-list: a 4th similar question joins the group", listed(grp("g1", [19, 20, 21]),
+               extra=lambda f: f["batches/q1/b.json"].append(rec(22, text=sim(80)))), True, "4 similar (max 2)")
+    check("EXEMPT  0 questions in 0 groups" in out, "allow-list: the exemption ends when the live ids are no longer exactly the listed set")
+    case("allow-list: a holding question joins the group", listed(grp("g1", [19, 20, 21]),
+         extra=lambda f: f.update({"holding/neet/h.json": [rec(91, text=sim(80))]})), True, "holding id 91")
+    case("allow-listed id in no bank file", listed(grp("g1", [19, 20, 21, 99])), True, "allow-listed id 99 (g1) is not live: in no bank file")
+    def archived30(f):
+        f["batches/q1/b.json"].append(rec(30))
+        f.update({"archive/neet/r.json": {"questions": [rec(30)]}, "mappings/neet-excluded-q1.json": {"ids": [30]}})
+    case("allow-listed id archived and excluded", listed(grp("g1", [19, 20, 21, 30]), extra=archived30), True,
+         "allow-listed id 30 (g1) is not live: excluded (archived)")
+    case("allow-listed id in two groups", listed(grp("g1", [19, 20, 21]), grp("g2", [21, 20])), True, "allow-listed id 21 is in two groups: g1 and g2")
+    case("allow-listed group of two similar shapes", listed(grp("g1", [19, 20, 21, 5])), True, "allow-listed group g1: ids are not one similar shape")
+    for field in ("reason", "reviewer", "review_date"):
+        g = grp("g1", [19, 20, 21]); g.pop(field)
+        out = case(f"allow-listed group without {field}", listed(g), True, f"allow-listed group g1: missing {field}")
+        check("3 similar (max 2)" in out, f"allow-list: a group without {field} is not exempt")
+    case("allow-list never exempts the archive-repeat check", listed(grp("g1", [19, 20, 21]),
+         extra=lambda f: f.update({"archive/neet/r.json": {"questions": [rec(90, text=sim(5))]}})), True, "repeats archived id 90")
+    inc = os.path.join(TMP, "incoming-allow.json")
+    with open(inc, "w", encoding="utf-8") as h:
+        json.dump([rec(40, text=sim(80))], h)
+    case("allow-list: an incoming question joins the group", listed(grp("g1", [19, 20, 21])), True, "incoming id 40", "--incoming", inc)
     # sizes
     case("tier below the minimum", lambda f: None, True, "T12: 3 live questions (min 4)", "--min-per-tier", "4")
     case("chip below the minimum", lambda f: None, True, "T11 / Botany: 1 live questions (min 2)", "--min-per-chip", "2")
@@ -163,12 +203,13 @@ try:
     before = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=HERE, capture_output=True, text=True).stdout
     code, out = run()
     after = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=HERE, capture_output=True, text=True).stdout
-    check(code == 1 and "4,280 live questions" in out and "2,116 archived ids excluded" in out and "38 questions a cleanup would remove" in out,
-          "real q1: 4,280 live (2,116 archived excluded), 38 a cleanup would still remove (the review list, so exit 1)")
-    check("13 groups over the limit, 13 groups with identical numbers" in out, "real q1: 13 groups over the limit, 13 with identical numbers")
+    check(code == 0 and "4,275 live questions" in out and "2,121 archived ids excluded" in out and "0 questions a cleanup would remove" in out
+          and "ALL BANK RULES PASS" in out, "real q1: 4,275 live (2,121 archived excluded), nothing a cleanup would remove, all rules pass")
+    check("0 groups over the limit, 0 groups with identical numbers" in out and "EXEMPT  64 questions in 21 groups" in out and "PASS  allow-list" in out,
+          "real q1: 64 questions in 21 reviewed groups exempt, 0 groups over the limit, 0 with identical numbers")
     check("PASS  ids" in out and "PASS  4 options" in out and "PASS  required fields" in out, "real q1: ids, options and required fields pass")
-    check("PASS  sizes" in out and "NEET 11: 2,005  (Physics 640, Chemistry 448, Organic Chemistry 35, Botany 142, Zoology 740)" in out
-          and "NEET 12: 2,275  (Physics 687, Chemistry 496, Organic Chemistry 240, Botany 641, Zoology 211)" in out and "Biology" not in out.split("PASS  ids")[0],
+    check("PASS  sizes" in out and "NEET 11: 2,004  (Physics 640, Chemistry 447, Organic Chemistry 35, Botany 142, Zoology 740)" in out
+          and "NEET 12: 2,271  (Physics 687, Chemistry 496, Organic Chemistry 240, Botany 637, Zoology 211)" in out and "Biology" not in out.split("PASS  ids")[0],
           "real q1: coaching split counts, no Biology chip, every chip >= 30 in every tier (sizes pass)")
     import json as _j
     cfg = _j.load(open(os.path.join(HERE, "games", "ecossynthetica.json"), encoding="utf-8"))
